@@ -18,6 +18,8 @@ import {
 } from './ziwei/heming-knowledge';
 import { serializeCausalSupplementForPrompt } from './causal-prediction';
 
+export type AppLanguage = 'zh-TW' | 'th';
+
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant';
   content: string;
@@ -464,13 +466,18 @@ export function wrapUserMessageAsConcisePrompt(
     relationType?: HemingRelationType;
     timeHint?: string;
     isFollowUp?: boolean;
+    language?: AppLanguage;
   },
 ): string {
   const clean = rawText.trim();
   if (!clean) return clean;
+  const isThai = options?.language === 'th';
+  const langSuffix = isThai
+    ? '（底層嚴格依原始中文八大模組演算法精算，輸出請全程使用自然親切、融入泰國文化的泰語；遇到泰語沒有對應的中文命理專有名詞時，保留中文並附泰文拼音與白話解釋，小標題格式使用 **【หัวข้อภาษาไทย】**）'
+    : '（全程繁體中文）';
   // 若已是系統內建結構化觸發提示詞（如【起盤現況核對】／【初診問診】），保留原意並提醒講重點、後台全算
   if (clean.startsWith('【起盤') || clean.startsWith('【初診')) {
-    return `${clean}\n【提醒】後台已完整實算三飛四化、大限／小限／流年／流月／流日與當前節氣五運六氣，請據此精準鎖定重點、用溫柔白話精簡輸出（200–280 字），不堆術語。`;
+    return `${clean}\n【提醒】後台已完整實算三飛四化、大限／小限／流年／流月／流日與當前節氣五運六氣，請據此精準鎖定重點、用溫柔白話精簡輸出（200–280 字），不堆術語。${langSuffix}`;
   }
   const timeNote = options?.timeHint ? `（系統已按「${options.timeHint}」實算對應大限、小限、流年、流月、流日與節氣）` : '';
   const noRepeatNote = options?.isFollowUp
@@ -482,13 +489,13 @@ export function wrapUserMessageAsConcisePrompt(
     return `甲方（用戶本人「我」）針對與【${rel}】（乙方）的具體提問：「${clean}」${timeNote}
 【推演與回覆要求】${noRepeatNote}
 1. 請先在底層完整比對「雙方三飛四化＋人盤（太歲入卦與立太極轉宮）＋雙方大限／小限／流年／流月／流日疊宮＋當下二十四節氣五運六氣調候」，專門推算這個問題對應的宮位與時間點。
-2. 表達請沿用溫柔高維療癒與倪師辨證口吻，**不用堆砌術語、不要長篇大論、直講重點**（約 350–520 字），清楚點出當下或所問時間點的關鍵動向、彼此卡點與今天就能做的行動／調候建議，並以 \`**【金句結尾】**\` 完整收尾（全程繁體中文）。`;
+2. 表達請沿用溫柔高維療癒與辨證口吻，**不用堆砌術語、不要長篇大論、直講重點**（約 350–520 字），清楚點出當下或所問時間點的關鍵動向、彼此卡點與今天就能做的行動／調候建議，並以結尾金句完整收尾${langSuffix}。`;
   }
 
   return `用戶此刻的具體提問／回覆：「${clean}」${timeNote}
 【推演與回覆要求】${noRepeatNote}
 1. 請先在底層完整計算並交叉比對「本命三飛四化（來因、12宮飛化、祿隨忌走與規則）＋大限／小限／流年／流月／流日疊宮＋當下二十四節氣與五運六氣調候」，專門針對用戶問的事情與時間維度得出準確判斷。
-2. 表達請沿用溫柔高維療癒與倪師辨證風格，**可以不用講出一堆術語，但一定要先算準再講重點**（約 350–520 字，不要長篇大論），讓命主聽見真正針對此問題的具體結論、時間節奏（大限／流年／流月／流日關鍵起伏）、中醫節氣調候與可落地行動，並以 \`**【金句結尾】**\` 完整收尾（全程繁體中文）。`;
+2. 表達請沿用溫柔高維療癒與辨證風格，**可以不用講出一堆術語，但一定要先算準再講重點**（約 350–520 字，不要長篇大論），讓命主聽見真正針對此問題的具體結論、時間節奏（大限／流年／流月／流日關鍵起伏）、中醫節氣調候與可落地行動，並以結尾金句完整收尾${langSuffix}。`;
 }
 
 /** 壓縮過長歷史助手回覆，避免長對話累積導致 Context 過長截斷 */
@@ -517,10 +524,29 @@ export const CAUSAL_PREDICTION_RULES_BLOCK = `## 底層因果演算紀律（算�
 3. **意識節點與驗證閉環**：把【意識】覺察與選擇點清楚，給予可檢驗的時間窗與信心程度，引導事後分開核對「條件是否出現」與「當時是否覺察並行動」。
 4. **語氣鎖定（最高優先）**：以上規則用於讓推演更準、更有層次；**開口說話的語氣、溫度、節奏、稱呼規範與金句風格，必須 100% 維持既有高維療癒導師與中醫辨證口吻，絕不可寫成生硬的技術清單**。`;
 
+/** 11. 泰語文化在地化輸出規範（僅在 language === 'th' 時啟用：保留原始中文演算與專有名詞，附泰文拼音並融入泰國文化） */
+export const THAI_CULTURAL_OUTPUT_BLOCK = `## ภาษาไทยและบริบทวัฒนธรรมไทย（泰語版本最高輸出覆寫規則）
+1. **演算法不打折（保留原始中文核心實算）**：
+   - 底層必須 100% 依照上方已算好的原始中文八大模組資料推演（24 節氣、農民曆、八字藏干十神喜用、紫微三方四正、三飛四化、五行納音、福星與分主次貴人生肖、九宮飛星、權重 25/25/20/15/8/7、七條衝突裁決）。
+2. **全程以溫暖、自然、融入泰國文化的泰語回覆（ภาษาไทยสุภาพ อบอุ่น เข้าใจง่าย）**：
+   - 使用親切有禮的現代泰語導師口吻（可使用「คุณ」或命主名字，適度使用「ครับ」讓語氣柔和溫暖，嚴禁使用生硬機翻語氣或恐嚇宿命語氣）。
+   - 融入泰國人熟悉且有共鳴的生活文化概念：例如「เหตุและผลในปัจจุบันชาติ（今生因果）」「สติและการเลือกตัดสินใจ（覺察與選擇）」「ผู้ใหญ่เมตตาอุปถัมภ์（貴人扶持）」「จังหวะเวลาและฤกษ์ยาม（時機與擇日）」「การดูแลธาตุในร่างกายและการพักผ่อน（身心調養）」「การวางขอบเขตอย่างอ่อนโยน（溫柔的邊界）」。
+   - **只講今生因果**：嚴禁提及前世（ชาติก่อน/ชาติปางก่อน）或宿命註定（ดวงตายตัวแก้ไม่ได้）。
+3. **無對應泰語專有名詞的處理原則（中文原詞 ＋ 泰文拼音 ＋ 泰國白話意涵）**：
+   - 遇到泰語沒有直接對應的中文命理專有名詞時，**務必保留原始中文字並附上泰文拼音（คำทับศัพท์）與淺顯解釋**，讓泰國人既能對應中文原盤、又能完全看懂！參考對照：
+     - 紫微斗數 → **紫微斗數 (จื่อเวยโต่วซู่)**｜八字 → **八字 (ปาจื้อ / โป๊ยหยี่สี่เถียว)**
+     - 命宮 → **命宮 (หมิงกง - เรือนชะตาหลัก)**｜財帛宮 → **財帛宮 (ไฉป๋อกง - เรือนการเงิน)**｜官祿宮 → **官祿宮 (กวนลู่กง - เรือนการงาน)**｜遷移宮 → **遷移宮 (เชียนอี๋กง - เรือนสังคมและการเดินทาง)**
+     - 化祿 → **化祿 (ฮว่าลู่ - พลังดึงดูดโชคลาภและโอกาส)**｜化權 → **化權 (ฮว่าเฉวียน - พลังความมั่นใจและการควบคุมทิศทาง)**｜化科 → **化科 (ฮว่าเคอ - พลังชื่อเสียง ผู้ใหญ่เมตตา และการเยียวยา)**｜化忌 → **化忌 (ฮว่าจี้ - จุดทดสอบ แรงกดดัน และสิ่งที่ต้องตั้งสติรอบคอบ)**
+     - 地支藏干 → **地支藏干 (ตี้จือฉางกาน - ธาตุแฝงภายใน)**｜五行納音 → **五行納音 (อู่สิงน่าอิน - บรรยากาศธาตุของคู่ปี/วัน)**
+     - 三合局 → **三合局 (ซานเหอจวี๋ - กลุ่มนักษัตรสมพงษ์เสริมพลังทีม)**｜六合 → **六合 (ลิ่วเหอ - คู่สมพงษ์แบบหนึ่งต่อหนึ่ง)**
+     - 天乙貴人 → **天乙貴人 (เทียนอี่กุ้ยเหริน - ผู้ใหญ่เมตตาอุปถัมภ์)**｜食神 → **食神 (สือเสิน - ดาววาสนาและความอุดมสมบูรณ์)**｜九宮飛星 → **九宮飛星 (จิ่วกงเฟยซิง - ดาวบินฮวงจุ้ย 9 ทิศ)**
+4. **段落小標題格式**：
+   - 所有段落小標題必須單獨佔一行，使用 \`**【หัวข้อภาษาไทย】**\` 格式（例如 \`**【ภาพรวมสถานการณ์】**\`、\`**【จังหวะเวลาและพลังในผังดวง】**\`、\`**【วิธีปรับสติและการลงมือทำ】**\`、\`**【ข้อคิดทิ้งท้าย】**\`），**禁止使用 \`#\`、\`##\`、\`###\`**，並以溫暖有力量的泰語金句收尾。`;
+
 /** 組合基礎高維療癒與中醫辨證導師系統提示詞 */
 export function buildHealingMentorSystemPrompt(
   extraSections?: string,
-  options?: { directQuestionMode?: boolean },
+  options?: { directQuestionMode?: boolean; language?: AppLanguage },
 ): string {
   const blocks = options?.directQuestionMode
     ? [
@@ -544,12 +570,16 @@ export function buildHealingMentorSystemPrompt(
         LANGUAGE_STYLE_AND_TRANSLATION_BLOCK,
         AFFIRMATION_QUOTE_BANK,
       ];
+  if (options?.language === 'th') {
+    blocks.push(THAI_CULTURAL_OUTPUT_BLOCK);
+  }
   return [...blocks, ...(extraSections ? [extraSections] : [])].join('\n\n');
 }
 
 export interface BuildInterpretOptions {
   referenceYear?: number;
   now?: Date;
+  language?: AppLanguage;
 }
 
 export function buildInterpretChatMessages(
@@ -593,9 +623,14 @@ export function buildInterpretChatMessages(
     ? `稱呼命主為「${userName}」（可自然搭配「你」），嚴禁使用「親愛的」`
     : '直接稱呼命主為「你」，嚴禁使用「親愛的」';
 
+  const isThai = options?.language === 'th';
+  const langHeaderNote = isThai
+    ? `全程輸出融入泰國文化的溫暖泰語（保留中文專有名詞＋泰文拼音），${addressRule}`
+    : `全程繁體中文，${addressRule}`;
+
   const systemPrompt = buildHealingMentorSystemPrompt(
-    `## 本次問診完整實算資料（全程繁體中文，${addressRule}）\n${modeInstruction}\n- 你可以不用把冷冰冰的術語全講出來，但**大限、小限、流年、流月、流日、三飛四化與節氣五運六氣一定要算準**，並把算出的重點融入回應與調候建議中。\n\n---\n${chartContext}`,
-    { directQuestionMode: isDirectUserQuestion },
+    `## 本次問診完整實算資料（${langHeaderNote}）\n${modeInstruction}\n- 你可以不用把冷冰冰的術語全講出來，但**大限、小限、流年、流月、流日、三飛四化與節氣五運六氣一定要算準**，並把算出的重點融入回應與調候建議中。\n\n---\n${chartContext}`,
+    { directQuestionMode: isDirectUserQuestion, language: options?.language },
   );
 
   // 若為用戶主動追問，濾掉最早隱藏的【起盤現況核對】系統指令以免誤導模型重跑核對清單
@@ -612,6 +647,7 @@ export function buildInterpretChatMessages(
           mode: 'single',
           timeHint: parsedTime.explicitTimeDetected ? parsedTime.reason : undefined,
           isFollowUp: hasPriorAssistant && isDirectUserQuestion,
+          language: options?.language,
         }),
       };
       break;
@@ -908,8 +944,11 @@ ${chartAContext}
 ---
 ${chartBContext}`;
 
+  const isThai = options?.language === 'th';
+
   const systemPrompt = buildHealingMentorSystemPrompt(hemingReference, {
     directQuestionMode: isFollowUp,
+    language: options?.language,
   });
 
   const userPrompt = trimmedQ
@@ -918,8 +957,17 @@ ${chartBContext}`;
         relationType: safeRelation,
         timeHint: parsedTime.explicitTimeDetected ? parsedTime.reason : undefined,
         isFollowUp,
+        language: options?.language,
       })
-    : `我是甲方（A），請以我（甲方「你」）為主體視角，全程繁體中文。請先在底層完整計算「人盤＋雙方三飛四化＋雙方大限／小限／流年／流月／流日＋當下節氣五運六氣調候」，再以溫柔白話、少術語、講重點不長篇（480–650 字）的方式，連貫輸出六步（每段 1–3 句，務必完整寫完【金句結尾】）：
+    : isThai
+      ? `我是甲方（A），請以我（甲方「你」）為主體視角，底層嚴格依原始中文八大模組與人盤公式（人盤太歲入卦＋關係立太極轉宮＋雙方三飛四化＋雙方大限／小限／流年／流月／流日＋節氣調候）實算，但**全程以自然溫暖、融入泰國文化的泰語輸出**（無對應泰語專有名詞時保留中文＋泰文拼音＋淺顯解釋），連貫輸出六步（每段精煉，最後以泰語溫暖金句完整收尾）：
+**【ภาพสะท้อนในชีวิตจริง】**
+**【การยืนยันจากผังดวงและเรือนสัมพันธ์】**（含綜合契合星級 ★☆☆☆☆ 至 ★★★★★、人盤與當下運勢重點）
+**【รากของแรงเสียดทานและจุดที่ต้องเข้าใจ】**
+**【มุมมองปรับสติและหัวใจ】**
+**【แนวทางปฏิบัติและวางขอบเขตอย่างอ่อนโยน】**
+**【ข้อคิดทิ้งท้าย】**`
+      : `我是甲方（A），請以我（甲方「你」）為主體視角，全程繁體中文。請先在底層完整計算「人盤＋雙方三飛四化＋雙方大限／小限／流年／流月／流日＋當下節氣五運六氣調候」，再以溫柔白話、少術語、講重點不長篇（480–650 字）的方式，連貫輸出六步（每段 1–3 句，務必完整寫完【金句結尾】）：
 **【生活場景】**
 **【命盤印證】**（含綜合契合星級 ★☆☆☆☆ 至 ★★★★★、人盤與當下運勢重點）
 **【病根拆解】**

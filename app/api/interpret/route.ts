@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import type { ZiweiChart } from '@/lib/ziwei/types';
 import {
+  type AppLanguage,
   type ClientAiSettings,
   buildInterpretChatMessages,
   streamOpenAiCompatibleSse,
@@ -11,6 +12,7 @@ interface InterpretRequestBody {
   chart: ZiweiChart;
   messages: { role: 'user' | 'assistant'; content: string }[];
   referenceYear?: number;
+  language?: AppLanguage;
   aiConfig?: Partial<ClientAiSettings>;
 }
 
@@ -24,6 +26,7 @@ export async function POST(req: NextRequest) {
     const lastUser = [...body.messages].reverse().find(m => m.role === 'user')?.content ?? '';
     const chatMessages = buildInterpretChatMessages(body.chart, body.messages, {
       referenceYear: body.referenceYear,
+      language: body.language,
     });
     console.info('[api/interpret]', {
       turns: body.messages.length,

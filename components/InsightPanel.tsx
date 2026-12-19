@@ -8,6 +8,7 @@ import {
   loadClientAiSettings,
   streamDirectClientAi,
 } from '@/lib/ai-client';
+import { useLanguage } from '@/components/LanguageProvider';
 import type { ProfileMessage } from '@/lib/profile-storage';
 
 interface Message extends ProfileMessage {
@@ -201,6 +202,7 @@ export default function InsightPanel({
   onMessagesChange,
   profileName,
 }: InsightPanelProps) {
+  const { lang } = useLanguage();
   const [messages, setMessages] = useState<Message[]>(() => initialMessages ?? []);
   const [input, setInput] = useState('');
   const [selectedFacts, setSelectedFacts] = useState<Record<string, string[]>>({});
@@ -347,6 +349,7 @@ export default function InsightPanel({
             chart,
             messages: apiMessages,
             referenceYear: liunianYear,
+            language: lang,
             aiConfig: clientSettings?.apiKey ? clientSettings : undefined,
           }),
           signal: controller.signal,
@@ -397,6 +400,7 @@ export default function InsightPanel({
         }
         const chatMessages = buildInterpretChatMessages(chart, apiMessages, {
           referenceYear: liunianYear,
+          language: lang,
         });
         const initMessages: Message[] = [...messagesRef.current, { role: 'assistant', content: '', createdAt: Date.now() }];
         messagesRef.current = initMessages;
@@ -424,8 +428,12 @@ export default function InsightPanel({
       const errMsg: Message = {
         role: 'assistant',
         content: missing
-          ? '**【尚未配置 AI API Key】**\n请点击页面顶部导航栏或主页的 **「🔑 API 设置」** 按钮，填入您的 API Key（支持 DeepInfra `deepseek-ai/DeepSeek-V4-Flash`、DeepSeek 官方或 OpenAI 兼容接口），保存后即可自动开始 AI 深度命盘解读！'
-          : `**【AI 解读请求失败】**\n${errDetail}\n请点击顶部 **「🔑 API 设置」** 检查您的 API Key、接口地址与模型名称是否正确。`,
+          ? lang === 'th'
+            ? '**【ยังไม่ได้ตั้งค่า AI API Token】**\nกรุณากดปุ่ม **「🔑 ตั้งค่า API」** ที่แถบด้านบน วาง **DeepInfra Token** (เติมเครดิต $5 USD ที่ deepinfra.com และอย่าลืมคัดลอกเก็บไว้ตอนสร้าง) แล้วกดบันทึกเพียงครั้งเดียว เครื่องจะจดจำและเริ่มวิเคราะห์ดวงภาษาไทยทันทีครับ'
+            : '**【尚未配置 AI API Token】**\n請點擊頁面頂部導覽列或首頁的 **「🔑 API 設定」** 按鈕，貼上您從 **DeepInfra（$5 USD）** 建立並記錄下來的 API Token，保存這一次後手機會自動記住，並立即開始 AI 深度命盤解讀！'
+          : lang === 'th'
+            ? `**【เรียกใช้ AI ไม่สำเร็จ】**\n${errDetail}\nกรุณากด **「🔑 ตั้งค่า API」** ด้านบนเพื่อตรวจสอบ Token และชื่อโมเดลอีกครั้งครับ`
+            : `**【AI 解讀請求失敗】**\n${errDetail}\n請點擊頂部 **「🔑 API 設定」** 檢查您的 API Token、介面地址與模型名稱是否正確。`,
         createdAt: Date.now(),
       };
       const updated = [...messagesRef.current, errMsg];

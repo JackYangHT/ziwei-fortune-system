@@ -4,6 +4,8 @@ import { useRouter } from 'next/navigation';
 import BirthForm, { type BirthFormState } from '@/components/BirthForm';
 import ApiKeyModal from '@/components/ApiKeyModal';
 import ProfileLibraryDropdown from '@/components/ProfileLibraryDropdown';
+import LanguageToggle from '@/components/LanguageToggle';
+import { useLanguage } from '@/components/LanguageProvider';
 import { formToBirthInfo } from '@/lib/ziwei/share';
 import { generateChart as buildChart } from '@/lib/ziwei/algorithm';
 import type { BirthInfo, ZiweiChart } from '@/lib/ziwei/types';
@@ -103,6 +105,8 @@ function AiContent({ text, streaming }: { text: string; streaming?: boolean }) {
 export default function HemingPage() {
   const router = useRouter();
   const { theme } = useTheme();
+  const { lang } = useLanguage();
+  const isTh = lang === 'th';
   const isDark = theme === 'dark';
 
   // ─── 雙方命盤與表單狀態 ───────────────────────────────────
@@ -270,6 +274,7 @@ export default function HemingPage() {
             chartB: cB,
             relationType: activeRelation,
             question: trimmedQuestion || undefined,
+            language: lang,
             ...(priorHistory.length > 0 ? { history: priorHistory } : {}),
             ...(clientSettings?.apiKey ? { aiConfig: clientSettings } : {}),
           }),
@@ -317,6 +322,7 @@ export default function HemingPage() {
           trimmedQuestion || undefined,
           activeRelation,
           priorHistory,
+          { language: lang },
         );
         await streamDirectClientAi(chatMessages, clientSettings, (_delta, fullText) => {
           finalReplyText = fullText;
@@ -407,7 +413,7 @@ export default function HemingPage() {
         }}
       >
         <button
-          onClick={() => router.push('/')}
+          onClick={() => router.push('/home')}
           style={{
             display: 'flex', alignItems: 'center', gap: '4px', fontSize: '13px',
             color: 'var(--tx-3)', background: 'none', border: 'none', cursor: 'pointer',
@@ -415,12 +421,15 @@ export default function HemingPage() {
           }}
         >
           <span style={{ fontSize: '16px' }}>‹</span>
-          <span>返回</span>
+          <span>{isTh ? 'หน้าแรก' : '返回'}</span>
         </button>
         <div style={{ width: '1px', height: '20px', background: 'var(--bdr-med)', flexShrink: 0 }} />
-        <span style={{ fontSize: '12px', color: 'var(--ac)', letterSpacing: '0.18em', whiteSpace: 'nowrap', flexShrink: 0 }}>合盤分析</span>
+        <span style={{ fontSize: '12px', color: 'var(--ac)', letterSpacing: '0.18em', whiteSpace: 'nowrap', flexShrink: 0 }}>
+          {isTh ? 'ผูกดวงคู่・ความสัมพันธ์' : '合盤分析'}
+        </span>
         <div style={{ flex: 1, minWidth: '8px' }} />
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+          <LanguageToggle compact />
           <ProfileLibraryDropdown
             defaultTab="heming"
             activeHemingId={activeRecord?.id}
@@ -443,11 +452,19 @@ export default function HemingPage() {
         {/* 標題 */}
         <div style={{ textAlign: 'center', marginBottom: '26px' }}>
           <div style={{ fontSize: '28px', color: 'var(--ac)', opacity: 0.15, marginBottom: '10px' }}>☯</div>
-          <h1 style={{ fontSize: '22px', fontWeight: 600, letterSpacing: '0.15em', color: 'var(--tx-0)', marginBottom: '8px' }}>
-            紫微多維人盤合盤
+          <h1 style={{ fontSize: '22px', fontWeight: 600, letterSpacing: '0.12em', color: 'var(--tx-0)', marginBottom: '8px' }}>
+            {isTh ? 'ผูกดวงความสัมพันธ์หลายมิติ (紫微多維合盤)' : '紫微多維人盤合盤'}
           </h1>
           <p style={{ fontSize: '13px', color: 'var(--tx-3)', lineHeight: 1.6 }}>
-            請在<strong>甲方（A）</strong>填入您本人資料、<strong>乙方（B）</strong>填入對方資料，系統將結合「人盤太歲入卦＋關係立太極轉宮＋飛星四化」以繁體中文辨證合盤，並自動依關係命名保存於本機瀏覽器
+            {isTh ? (
+              <>
+                กรอกข้อมูลตัวคุณเองในช่อง <strong>甲方 (A)</strong> และข้อมูลอีกฝ่ายในช่อง <strong>乙方 (B)</strong> ระบบจะคำนวณตามสูตรจีนแท้ (人盤太歲入卦＋三飛四化) และให้ AI อธิบายเป็นภาษาไทยที่เข้าใจง่าย พร้อมบันทึกไว้อย่างเป็นส่วนตัวบนเครื่องของคุณ
+              </>
+            ) : (
+              <>
+                請在<strong>甲方（A）</strong>填入您本人資料、<strong>乙方（B）</strong>填入對方資料，系統將結合「人盤太歲入卦＋關係立太極轉宮＋飛星四化」以繁體中文辨證合盤，並自動依關係命名保存於本機瀏覽器
+              </>
+            )}
           </p>
         </div>
 

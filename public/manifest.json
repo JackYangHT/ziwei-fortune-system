@@ -1,29 +1,26 @@
 {
-  "name": "紫微斗數流日命理運算系統 — 滿天星 Plus",
-  "short_name": "滿天星 Plus",
-  "description": "七政四餘 × 流時流分精算 × 紫微斗數 × Jack 老師開運體系 × 多輪智慧諮詢",
-  "start_url": "./index.html",
+  "name": "因果命理系統 · โหราศาสตร์แห่งเหตุและผล",
+  "short_name": "因果命理",
+  "description": "Jack Yang MIT 開源因果命理系統（繁體中文 / ภาษาไทย）— 24 節氣、農民曆、八字藏干、紫微三方四正、三飛四化、五行納音、福星貴人生肖、九宮飛星",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0f172a",
-  "theme_color": "#4f46e5",
+  "background_color": "#020810",
+  "theme_color": "#020810",
   "categories": ["lifestyle", "utilities"],
   "icons": [
     {
-      "src": "icon.svg",
-      "sizes": "192x192 512x512",
-      "type": "image/svg+xml",
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "icon-512.png",
+      "src": "/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }

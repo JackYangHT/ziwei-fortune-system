@@ -7,6 +7,8 @@ import ChartSidePanel from '@/components/ChartSidePanel';
 import InsightPanel from '@/components/InsightPanel';
 import ApiKeyModal from '@/components/ApiKeyModal';
 import ProfileLibraryDropdown from '@/components/ProfileLibraryDropdown';
+import LanguageToggle from '@/components/LanguageToggle';
+import { useLanguage } from '@/components/LanguageProvider';
 import TimeNav, { type TimeView } from '@/components/TimeNav';
 import { generateChart } from '@/lib/ziwei/algorithm';
 import { computeBazi } from '@/lib/bazi/chart';
@@ -31,6 +33,8 @@ interface DuplicatePromptState {
  * 命盘页 —— 紫微斗数排盘 + 八字/飞星推演 + 高维辨证问诊 + 本机私密多档案库
  */
 export default function ChartPage() {
+  const { lang } = useLanguage();
+  const isTh = lang === 'th';
   const [chart, setChart] = useState<ZiweiChart | null>(null);
   const [activeProfile, setActiveProfile] = useState<Profile | null>(null);
   const [duplicatePrompt, setDuplicatePrompt] = useState<DuplicatePromptState | null>(null);
@@ -246,18 +250,21 @@ export default function ChartPage() {
         <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
           <div className="flex items-center gap-3">
             <Link
-              href="/"
+              href="/home"
               className="text-xs no-underline"
               style={{ color: 'var(--tx-3)' }}
             >
-              ‹ 首頁
+              {isTh ? '‹ หน้าแรก' : '‹ 首頁'}
             </Link>
-            <h1 style={{ fontSize: 24, fontWeight: 700, color: 'var(--tx-0)' }}>紫微斗數排盤</h1>
+            <h1 style={{ fontSize: 22, fontWeight: 700, color: 'var(--tx-0)' }}>
+              {isTh ? 'ผูกดวงโหราศาสตร์จีน (紫微・八字)' : '因果命理・紫微八字排盤'}
+            </h1>
           </div>
           <div
             className="flex items-center gap-2 flex-nowrap overflow-x-auto no-scrollbar max-w-full py-0.5"
             style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-x pan-y' }}
           >
+            <LanguageToggle compact />
             <ProfileLibraryDropdown
               activeProfileName={activeProfile?.name}
               onSelectProfile={applyLoadedProfile}
@@ -271,13 +278,15 @@ export default function ChartPage() {
                 color: 'var(--tx-2)',
               }}
             >
-              雙人合盤
+              {isTh ? 'ผูกดวงคู่' : '雙人合盤'}
             </Link>
             <ApiKeyModal />
           </div>
         </div>
         <p style={{ color: 'var(--tx-3, #888)', marginBottom: 24, fontSize: 13, lineHeight: 1.7 }}>
-          輸入出生年月日時，即時生成紫微命盤、四柱八字與欽天飛星磁場。填寫姓名後，命盤與 AI 問診紀錄將自動私密保存在本機瀏覽器中。
+          {isTh
+            ? 'กรอกวันเดือนปีและเวลาเกิดเพื่อคำนวณผังดวงภาษาจีนแท้ครบทั้ง 8 โมดูล (紫微斗數・八字・三飛四化・五行納音・九宮飛星) และให้ AI อธิบายเป็นภาษาไทยที่เข้าใจง่าย ข้อมูลจะบันทึกอย่างเป็นส่วนตัวบนเบราว์เซอร์ของคุณเท่านั้น'
+            : '輸入出生年月日時，即時生成八大模組因果命盤（紫微三方四正、四柱八字藏干、三飛四化、五行納音與九宮飛星）。填寫姓名後，命盤與 AI 問診紀錄將自動私密保存在本機瀏覽器中。'}
         </p>
         <BirthForm
           initialData={savedForm}
@@ -347,6 +356,7 @@ export default function ChartPage() {
           className="ml-auto flex items-center gap-2 flex-nowrap overflow-x-auto no-scrollbar max-w-full py-0.5"
           style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-x pan-y' }}
         >
+          <LanguageToggle compact />
           <ProfileLibraryDropdown
             activeProfileName={activeProfile?.name}
             onSelectProfile={applyLoadedProfile}
@@ -360,11 +370,37 @@ export default function ChartPage() {
               color: 'var(--tx-2)',
             }}
           >
-            合盤
+            {isTh ? 'ผูกดวงคู่' : '合盤'}
           </Link>
           <ApiKeyModal />
         </div>
       </div>
+
+      {isTh && (
+        <details
+          className="mb-4 rounded-xl px-3.5 py-2.5 text-xs"
+          style={{
+            background: 'rgba(212,168,67,0.08)',
+            border: '1px solid rgba(212,168,67,0.32)',
+            color: 'var(--tx-2)',
+          }}
+        >
+          <summary className="cursor-pointer font-semibold" style={{ color: 'var(--ac, #d4a843)' }}>
+            🇹🇭 คู่มืออ่านศัพท์จีนบนผังดวง (ผังดวงคำนวณด้วยสูตรจีนแท้ · AI จะอธิบายเป็นภาษาไทยพร้อมคำอ่านทับศัพท์)
+          </summary>
+          <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 text-[11px] leading-relaxed">
+            <div><strong>命宮 (หมิงกง)</strong>: เรือนชะตาหลักและตัวตน</div>
+            <div><strong>財帛宮 (ไฉป๋อกง)</strong>: เรือนการเงินและทรัพยากร</div>
+            <div><strong>官祿宮 (กวนลู่กง)</strong>: เรือนการงานและตำแหน่ง</div>
+            <div><strong>遷移宮 (เชียนอี๋กง)</strong>: การเดินทางและสังคมภายนอก</div>
+            <div><strong>化祿 (ฮว่าลู่)</strong>: โอกาสและทรัพยากรไหลเข้า</div>
+            <div><strong>化權 (ฮว่าเฉวียน)</strong>: อำนาจการตัดสินใจและการคุมทิศทาง</div>
+            <div><strong>化科 (ฮว่าเคอ)</strong>: ชื่อเสียง ผู้ใหญ่เมตตา และการเยียวยา</div>
+            <div><strong>化忌 (ฮว่าจี้)</strong>: บททดสอบและจุดที่ต้องตั้งสติรอบคอบ</div>
+            <div><strong>藏干 / 納音 (ฉางกาน / น่าอิน)</strong>: ธาตุแฝงและบรรยากาศประจำปี/วัน</div>
+          </div>
+        </details>
+      )}
 
       {showRechartForm && (
         <div style={{ maxWidth: 640, marginBottom: 20 }}>

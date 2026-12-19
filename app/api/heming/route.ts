@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import type { ZiweiChart } from '@/lib/ziwei/types';
 import {
+  type AppLanguage,
   type ClientAiSettings,
   type HemingRelationType,
   normalizeHemingRelationType,
@@ -15,6 +16,7 @@ interface HemingRequestBody {
   question?: string;
   relationType?: HemingRelationType | string;
   history?: { role: 'user' | 'assistant'; content: string }[];
+  language?: AppLanguage;
   aiConfig?: Partial<ClientAiSettings>;
 }
 
@@ -33,6 +35,7 @@ export async function POST(req: NextRequest) {
       body.question,
       relationType,
       body.history,
+      { language: body.language },
     );
     console.info('[api/heming]', {
       relationType,

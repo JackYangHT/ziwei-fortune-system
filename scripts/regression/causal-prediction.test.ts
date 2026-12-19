@@ -112,4 +112,16 @@ assert.ok(sys.includes('因果預測補強實算'), '須注入新因果預測補
 assert.ok(sys.includes('九宮飛星'), '須包含九宮飛星實算');
 assert.ok(sys.includes('地支三合局'), '須包含地支三合局實算');
 
+// 8. 驗證泰語模式保留原始中文因果實算資料並注入泰文拼音＋泰國文化轉譯規則
+const thMsgs = buildInterpretChatMessages(
+  chart,
+  [{ role: 'user', content: 'ปีนี้การงานและการเงินเป็นอย่างไรบ้าง?' }],
+  { language: 'th' },
+);
+const thSys = thMsgs[0].content;
+assert.ok(thSys.includes('因果預測補強實算'), '泰語版底層須保留原始中文因果演算數據');
+assert.ok(thSys.includes('九宮飛星'), '泰語版底層須保留九宮飛星中文實算');
+assert.ok(thSys.includes('ภาษาไทยและบริบทวัฒนธรรมไทย'), '泰語版須注入泰國文化語境規則');
+assert.ok(thSys.includes('ฮว่าลู่') && thSys.includes('ฮว่าจี้'), '泰語版須包含中文專有名詞泰文拼音規範');
+
 console.log('✅ causal-prediction.test.ts 全部驗證通過！');
