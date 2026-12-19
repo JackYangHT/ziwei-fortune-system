@@ -29,6 +29,44 @@ import {
   type ProfileMessage,
 } from '@/lib/profile-storage';
 
+const RELATION_LABELS_TH: Record<HemingRelationType, string> = {
+  '夫妻/伴侶': 'คู่ครอง / คนรัก',
+  '父母/長輩': 'พ่อแม่ / ผู้ใหญ่',
+  '兄弟姊妹': 'พี่น้อง',
+  '合夥人/同事': 'หุ้นส่วน / เพื่อนร่วมงาน',
+  '朋友': 'เพื่อนสนิท',
+};
+
+const RELATION_QUICK_QUESTIONS_TH: Record<HemingRelationType, string[]> = {
+  '夫妻/伴侶': [
+    'ความเข้ากันได้และพลังงานระหว่างเราสองคนเป็นอย่างไร?',
+    'เราเหมาะกับการสร้างครอบครัวหรืออยู่ร่วมกันระยะยาวไหม?',
+    'จุดไหนในการอยู่ร่วมกันที่อาจทำให้เหนื่อยใจหรือน้อยใจได้ง่าย?',
+    'ควรดูแลความสัมพันธ์และวางขอบเขตอย่างไรให้ราบรื่นขึ้น?',
+  ],
+  '父母/長輩': [
+    'บทเรียนและสายใยหลักระหว่างฉันกับพ่อแม่/ผู้ใหญ่คืออะไร?',
+    'ทำไมเวลาสื่อสารกันบางครั้งจึงรู้สึกกดดันหรือเกรงใจเป็นพิเศษ?',
+    'จะสร้างสมดุลระหว่างความกตัญญูกับขอบเขตส่วนตัวอย่างไรดี?',
+    'ช่วงนี้ควรดูแลใจหรือระวังเรื่องใดเป็นพิเศษกับผู้ใหญ่?',
+  ],
+  '兄弟姊妹': [
+    'ความสัมพันธ์กับพี่น้องช่วยเกื้อหนุนกันหรือมีจุดที่ต้องปรับจูน?',
+    'เรื่องแบ่งหน้าที่หรือทรัพยากรในครอบครัวควรระวังจุดไหน?',
+    'ควรสื่อสารอย่างไรเพื่อลดความเข้าใจผิดระหว่างกัน?',
+  ],
+  '合夥人/同事': [
+    'จุดแข็งและจุดต่างในการร่วมงาน/ทำธุรกิจด้วยกันคืออะไร?',
+    'เรื่องแบ่งผลประโยชน์และหน้าที่รับผิดชอบต้องระวังอะไรบ้าง?',
+    'ปีนี้เหมาะกับการร่วมมือหรือขยายงานร่วมกันไหม?',
+  ],
+  '朋友': [
+    'เพื่อนคนนี้เป็นกัลยาณมิตรที่ช่วยเกื้อหนุนกันในด้านไหน?',
+    'ควรวางระยะห่างหรือขอบเขตในการคบหากันอย่างไรให้สบายใจ?',
+    'ช่วงนี้จังหวะการร่วมมือหรือไปมาหาสู่กันเป็นอย่างไร?',
+  ],
+};
+
 const RELATION_QUICK_QUESTIONS: Record<HemingRelationType, string[]> = {
   '夫妻/伴侶': [
     '我們彼此的感情契合度如何？',
@@ -469,19 +507,19 @@ export default function HemingPage() {
         </div>
 
         {/* 關係類型選擇器 */}
-        <div style={{ ...cardStyle, marginBottom: '20px', padding: '18px 22px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
-            <span style={{ fontSize: '11px', letterSpacing: '0.25em', color: 'var(--ac)', fontWeight: 600 }}>
-              關係類型 · RELATIONSHIP
+        <div className="rounded-2xl p-4 sm:p-5 mb-5" style={{ background: cardStyle.background, border: cardStyle.border }}>
+          <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
+            <span style={{ fontSize: '11px', letterSpacing: '0.18em', color: 'var(--ac)', fontWeight: 600 }}>
+              {isTh ? 'ประเภทความสัมพันธ์ · RELATIONSHIP' : '關係類型 · RELATIONSHIP'}
             </span>
             <span style={{ fontSize: '11px', color: 'var(--tx-3)' }}>
-              預計存檔名稱：
+              {isTh ? 'ชื่อแฟ้มที่จะบันทึก: ' : '預計存檔名稱：'}
               <strong style={{ color: 'var(--ac)' }}>
                 「{buildHemingRecordTitle(formA?.name, formB?.name, relationType)}」
               </strong>
             </span>
           </div>
-          <div className="heming-scroll-strip no-scrollbar" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+          <div className="heming-scroll-strip no-scrollbar flex flex-wrap gap-2">
             {HEMING_RELATION_TYPES.map(rel => {
               const active = relationType === rel;
               return (
@@ -491,7 +529,7 @@ export default function HemingPage() {
                   onClick={() => setRelationType(rel)}
                   disabled={analyzing}
                   style={{
-                    padding: '8px 16px',
+                    padding: '8px 14px',
                     borderRadius: 'var(--r-pill)',
                     fontSize: '12px',
                     fontWeight: active ? 600 : 400,
@@ -504,22 +542,25 @@ export default function HemingPage() {
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  {rel}
+                  {isTh ? RELATION_LABELS_TH[rel] : rel}
                 </button>
               );
             })}
           </div>
           <div style={{ marginTop: '10px', fontSize: '11px', color: 'var(--tx-3)', lineHeight: 1.6 }}>
-            ✦ 人盤與飛星側重：{HEMING_RELATION_FOCUS[relationType]}
+            {isTh
+              ? `✦ ระบบจะตั้งจุดศูนย์กลางตามความสัมพันธ์「${RELATION_LABELS_TH[relationType]}」และคำนวณกระแสสี่พลัง (三飛四化) สองทางจากสูตรจีนแท้`
+              : `✦ 人盤與飛星側重：${HEMING_RELATION_FOCUS[relationType]}`}
           </div>
         </div>
 
-        {/* 雙欄表單 */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '24px' }}
-          className="heming-grid">
+        {/* 雙欄表單（手機單欄全寬、桌面雙欄對齊） */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 mb-6 items-start">
           {/* 甲方（用戶本人） */}
-          <div style={cardStyle}>
-            <span style={labelStyle}>甲方（A）— 用戶本人（我）</span>
+          <div className="rounded-2xl p-3 sm:p-5 min-w-0" style={{ background: cardStyle.background, border: cardStyle.border }}>
+            <span style={labelStyle}>
+              {isTh ? '甲方 (A) — ตัวคุณเอง (เจ้าของดวงหลัก)' : '甲方（A）— 用戶本人（我）'}
+            </span>
             <BirthForm
               hideSubmit
               initialData={initialFormA}
@@ -529,8 +570,12 @@ export default function HemingPage() {
           </div>
 
           {/* 乙方（對方） */}
-          <div style={cardStyle}>
-            <span style={labelStyle}>乙方（B）— 對方（我的{relationType}）</span>
+          <div className="rounded-2xl p-3 sm:p-5 min-w-0" style={{ background: cardStyle.background, border: cardStyle.border }}>
+            <span style={labelStyle}>
+              {isTh
+                ? `乙方 (B) — อีกฝ่าย (${RELATION_LABELS_TH[relationType]})`
+                : `乙方（B）— 對方（我的${relationType}）`}
+            </span>
             <BirthForm
               hideSubmit
               initialData={initialFormB}
@@ -541,20 +586,26 @@ export default function HemingPage() {
         </div>
 
         {/* ═══ 大合盤分析與多輪對話框（視覺中心，始終顯示）════════════════ */}
-        <div ref={analysisRef} style={{
-          ...cardStyle,
-          minHeight: '320px',
-          padding: '28px',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: (!hasConversation && !analyzing) ? 'center' : 'flex-start',
-        }}>
+        <div
+          ref={analysisRef}
+          className="rounded-2xl p-4 sm:p-7"
+          style={{
+            background: cardStyle.background,
+            border: cardStyle.border,
+            minHeight: '300px',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: !hasConversation && !analyzing ? 'center' : 'flex-start',
+          }}
+        >
           {/* 區塊標題 */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', marginBottom: (hasConversation || analyzing) ? '20px' : '24px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div className="flex items-center justify-between flex-wrap gap-2.5 mb-5">
+            <div className="flex items-center gap-2.5">
               <span style={{ color: 'var(--ac)', opacity: 0.6 }}>◉</span>
-              <span style={{ fontSize: '11px', letterSpacing: '0.22em', color: 'var(--tx-3)' }}>
-                人盤＋飛星合盤分析 · {relationType}
+              <span style={{ fontSize: '11px', letterSpacing: '0.16em', color: 'var(--tx-3)' }}>
+                {isTh
+                  ? `วิเคราะห์ผูกดวงคู่ · ${RELATION_LABELS_TH[relationType]}`
+                  : `人盤＋飛星合盤分析 · ${relationType}`}
               </span>
             </div>
             {activeRecord && (
@@ -568,32 +619,43 @@ export default function HemingPage() {
                   color: 'var(--ac)',
                 }}
               >
-                🔒 本機已存：{activeRecord.title}
+                {isTh ? `🔒 บันทึกในเครื่องแล้ว: ${activeRecord.title}` : `🔒 本機已存：${activeRecord.title}`}
               </span>
             )}
           </div>
 
           {/* 尚未開始分析 */}
           {!hasConversation && !analyzing && (
-            <div style={{ textAlign: 'center', padding: '32px 0' }}>
-              <div style={{ fontSize: '13px', color: 'var(--tx-3)', marginBottom: '24px', lineHeight: 1.7 }}>
-                填好甲方（您本人）與乙方（對方）出生資訊並選定關係類型後，點擊下方按鈕<br />
-                高維導師將從您作為甲方的視角，結合人盤與飛星深度辨證「<strong style={{ color: 'var(--tx-1)' }}>{relationType}</strong>」磁場
+            <div className="text-center py-6 sm:py-8">
+              <div style={{ fontSize: '13px', color: 'var(--tx-3)', marginBottom: '22px', lineHeight: 1.7 }}>
+                {isTh ? (
+                  <>
+                    กรอกวันเดือนปีเกิดของทั้งสองฝ่ายและเลือกประเภทความสัมพันธ์ จากนั้นกดปุ่มด้านล่าง<br />
+                    AI จะคำนวณตามสูตรจีนแท้และอธิบายความสัมพันธ์แบบ「<strong style={{ color: 'var(--tx-1)' }}>{RELATION_LABELS_TH[relationType]}</strong>」เป็นภาษาไทยให้คุณครับ
+                  </>
+                ) : (
+                  <>
+                    填好甲方（您本人）與乙方（對方）出生資訊並選定關係類型後，點擊下方按鈕<br />
+                    高維導師將從您作為甲方的視角，結合人盤與飛星深度辨證「<strong style={{ color: 'var(--tx-1)' }}>{relationType}</strong>」磁場
+                  </>
+                )}
               </div>
               <button
                 onClick={() => runAnalysis()}
                 style={{
-                  padding: '14px 40px', borderRadius: 'var(--r-pill)', border: 'none',
+                  padding: '13px 32px', borderRadius: 'var(--r-pill)', border: 'none',
                   background: 'linear-gradient(135deg, #9a6210, #c88020)',
                   color: '#fff8e8', fontSize: '14px', fontWeight: 600,
-                  letterSpacing: '0.15em', cursor: 'pointer',
+                  letterSpacing: isTh ? '0.04em' : '0.15em', cursor: 'pointer',
                   boxShadow: '0 4px 16px rgba(140,100,20,0.25)',
                   transition: 'transform 0.15s',
                 }}
                 onMouseEnter={e => { (e.currentTarget as HTMLElement).style.transform = 'translateY(-1px)'; }}
                 onMouseLeave={e => { (e.currentTarget as HTMLElement).style.transform = 'translateY(0)'; }}
               >
-                開始【{relationType}】人盤合盤分析
+                {isTh
+                  ? `เริ่มวิเคราะห์ดวงคู่【${RELATION_LABELS_TH[relationType]}】`
+                  : `開始【${relationType}】人盤合盤分析`}
               </button>
               {formError && (
                 <div style={{ marginTop: '20px', fontSize: '13px', color: '#dc2626' }}>
@@ -611,7 +673,9 @@ export default function HemingPage() {
                 border: '2px solid var(--bdr-med)', borderTopColor: 'var(--ac)',
                 borderRadius: '50%', animation: 'spin 0.8s linear infinite',
               }} />
-              正在以您的【{relationType}】人盤與飛星視角比對雙方命盤…
+              {isTh
+                ? `กำลังเปรียบเทียบผังดวงและกระแสพลัง【${RELATION_LABELS_TH[relationType]}】…`
+                : `正在以您的【${relationType}】人盤與飛星視角比對雙方命盤…`}
             </div>
           )}
 
@@ -687,8 +751,10 @@ export default function HemingPage() {
             {!analyzing && (
               <>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-                  <div style={{ fontSize: '11px', letterSpacing: '0.2em', color: 'var(--tx-3)' }}>
-                    針對此次【{relationType}】人盤合盤繼續追問
+                  <div style={{ fontSize: '11px', letterSpacing: '0.12em', color: 'var(--tx-3)' }}>
+                    {isTh
+                      ? `ถามเพิ่มเติมเกี่ยวกับความสัมพันธ์【${RELATION_LABELS_TH[relationType]}】`
+                      : `針對此次【${relationType}】人盤合盤繼續追問`}
                   </div>
                   <button
                     type="button"
@@ -699,13 +765,13 @@ export default function HemingPage() {
                       color: 'var(--tx-3)', cursor: 'pointer',
                     }}
                   >
-                    ↻ 以目前表單重新合盤
+                    {isTh ? '↻ คำนวณใหม่ตามข้อมูลล่าสุด' : '↻ 以目前表單重新合盤'}
                   </button>
                 </div>
 
                 {/* 快捷問題（AI 正在回覆時不顯示；手機版支援橫向流暢滑動） */}
                 <div className="heming-scroll-strip no-scrollbar" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                  {RELATION_QUICK_QUESTIONS[relationType].map(q => (
+                  {(isTh ? RELATION_QUICK_QUESTIONS_TH[relationType] : RELATION_QUICK_QUESTIONS[relationType]).map(q => (
                     <button
                       key={q}
                       onClick={() => runAnalysis(q)}
@@ -747,16 +813,24 @@ export default function HemingPage() {
                     window.setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), 260);
                   }
                 }}
-                placeholder={analyzing ? '導師正在回覆中…' : `針對您與【${relationType}】的關係繼續追問…`}
+                placeholder={
+                  isTh
+                    ? analyzing
+                      ? 'AI กำลังตอบกลับ…'
+                      : `พิมพ์คำถามเกี่ยวกับ【${RELATION_LABELS_TH[relationType]}】เพิ่มเติม…`
+                    : analyzing
+                      ? '導師正在回覆中…'
+                      : `針對您與【${relationType}】的關係繼續追問…`
+                }
                 disabled={analyzing}
-                className="input-base"
+                className="input-base min-w-0"
                 style={{ fontSize: '13px', flex: 1, scrollMarginBottom: '140px' }}
               />
               <button
                 onClick={() => { if (question.trim()) runAnalysis(question); }}
                 disabled={analyzing || !question.trim()}
                 style={{
-                  padding: '10px 20px', borderRadius: 'var(--r-sm)', border: 'none',
+                  padding: '10px 18px', borderRadius: 'var(--r-sm)', border: 'none',
                   background: analyzing || !question.trim() ? 'var(--bg-2)' : 'var(--tx-0)',
                   color: analyzing || !question.trim() ? 'var(--tx-3)' : 'white',
                   fontSize: '13px', fontWeight: 500,
@@ -764,7 +838,7 @@ export default function HemingPage() {
                   transition: 'all 0.15s', whiteSpace: 'nowrap',
                 }}
               >
-                {analyzing ? '回覆中…' : '繼續追問'}
+                {isTh ? (analyzing ? 'กำลังตอบ…' : 'ส่งคำถาม') : analyzing ? '回覆中…' : '繼續追問'}
               </button>
             </div>
           </div>

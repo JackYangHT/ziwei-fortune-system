@@ -239,12 +239,7 @@ export default function ChartPage() {
   if (!chart) {
     return (
       <main
-        style={{
-          maxWidth: 720,
-          margin: '0 auto',
-          padding: '32px 16px calc(48px + env(safe-area-inset-bottom, 0px))',
-          minHeight: '100dvh',
-        }}
+        className="w-full max-w-2xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-14 min-h-[100dvh]"
       >
         {duplicateModal}
         <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
@@ -300,60 +295,63 @@ export default function ChartPage() {
   // ── 已起盤：命盤 + 右側面板（八字盤 / 磁場化 / 命中規則 / AI問診） ──
   return (
     <main
-      style={{
-        maxWidth: 1320,
-        margin: '0 auto',
-        padding: '20px 14px calc(28px + env(safe-area-inset-bottom, 0px))',
-        minHeight: '100dvh',
-      }}
+      className="w-full max-w-[1360px] mx-auto px-3 sm:px-6 pt-4 sm:pt-6 pb-10 min-h-[100dvh]"
     >
       {duplicateModal}
 
-      <div className="flex items-center gap-2 mb-4 flex-wrap">
-        <button
-          type="button"
-          onClick={() => {
-            setChart(null);
-            setActiveProfile(null);
-            setActiveProfileName(null);
-            setSelectedPalace(null);
-            setView('mingpan');
-            setShowRechartForm(false);
-          }}
-          style={{
-            padding: '6px 12px', cursor: 'pointer',
-            border: '1px solid var(--bdr-med, #ccc)', borderRadius: 8, background: 'transparent',
-            color: 'var(--tx-1, inherit)', fontSize: 12,
-          }}
-        >
-          ← 重新起盤
-        </button>
-        <button
-          type="button"
-          onClick={() => setShowRechartForm(prev => !prev)}
-          style={{
-            padding: '6px 12px', cursor: 'pointer',
-            border: '1px solid rgba(212,168,67,0.4)', borderRadius: 8,
-            background: showRechartForm ? 'rgba(212,168,67,0.18)' : 'rgba(212,168,67,0.08)',
-            color: 'var(--ac, #d4a843)', fontSize: 12, fontWeight: 500,
-          }}
-        >
-          {showRechartForm ? '✕ 收起生辰表單' : '✎ 修改生辰'}
-        </button>
-        {activeProfile && (
-          <span
-            className="text-[11px] px-2.5 py-1 rounded-full"
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-4">
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={() => {
+              setChart(null);
+              setActiveProfile(null);
+              setActiveProfileName(null);
+              setSelectedPalace(null);
+              setView('mingpan');
+              setShowRechartForm(false);
+            }}
             style={{
-              background: 'rgba(212,168,67,0.10)',
-              border: '1px solid rgba(212,168,67,0.28)',
-              color: 'var(--ac)',
+              padding: '6px 12px', cursor: 'pointer',
+              border: '1px solid var(--bdr-med, #ccc)', borderRadius: 8, background: 'transparent',
+              color: 'var(--tx-1, inherit)', fontSize: 12,
             }}
           >
-            目前檔案：{activeProfile.name}（本機已存）
-          </span>
-        )}
+            {isTh ? '← ผูกดวงใหม่' : '← 重新起盤'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowRechartForm(prev => !prev)}
+            style={{
+              padding: '6px 12px', cursor: 'pointer',
+              border: '1px solid rgba(212,168,67,0.4)', borderRadius: 8,
+              background: showRechartForm ? 'rgba(212,168,67,0.18)' : 'rgba(212,168,67,0.08)',
+              color: 'var(--ac, #d4a843)', fontSize: 12, fontWeight: 500,
+            }}
+          >
+            {showRechartForm
+              ? isTh
+                ? '✕ ซ่อนแบบฟอร์ม'
+                : '✕ 收起生辰表單'
+              : isTh
+                ? '✎ แก้ไขวันเกิด'
+                : '✎ 修改生辰'}
+          </button>
+          {activeProfile && (
+            <span
+              className="text-[11px] px-2.5 py-1 rounded-full"
+              style={{
+                background: 'rgba(212,168,67,0.10)',
+                border: '1px solid rgba(212,168,67,0.28)',
+                color: 'var(--ac)',
+              }}
+            >
+              {isTh ? `แฟ้ม: ${activeProfile.name} (บันทึกในเครื่อง)` : `目前檔案：${activeProfile.name}（本機已存）`}
+            </span>
+          )}
+        </div>
         <div
-          className="ml-auto flex items-center gap-2 flex-nowrap overflow-x-auto no-scrollbar max-w-full py-0.5"
+          className="flex items-center gap-2 flex-nowrap overflow-x-auto no-scrollbar max-w-full py-0.5 sm:justify-end"
           style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-x pan-y' }}
         >
           <LanguageToggle compact />
@@ -421,24 +419,23 @@ export default function ChartPage() {
       />
 
       <div
-        className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px]"
-        style={{
-          gap: 20, marginTop: 16, alignItems: 'start',
-        }}
+        className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_420px] xl:grid-cols-[minmax(0,1fr)_440px] gap-5 mt-4 items-start"
       >
         {/* 左側：紫微命盤 */}
-        <ChartBoard
-          key={`board-${chartKey}`}
-          chart={chart}
-          view={view}
-          liunianYear={liunianYear}
-          onViewChange={setView}
-          onYearChange={setLiunianYear}
-          onPalaceSelect={handlePalaceSelect}
-        />
+        <div className="w-full min-w-0">
+          <ChartBoard
+            key={`board-${chartKey}`}
+            chart={chart}
+            view={view}
+            liunianYear={liunianYear}
+            onViewChange={setView}
+            onYearChange={setLiunianYear}
+            onPalaceSelect={handlePalaceSelect}
+          />
+        </div>
 
-        {/* 右側：寬度 400px（桌面端），移動端自適應 dvh 高度 */}
-        <div className="w-full lg:w-[400px] space-y-3">
+        {/* 右側：桌面端對齊，手機端自適應全寬 */}
+        <div className="w-full min-w-0 space-y-3">
           {/* 頂層切換欄 */}
           <div
             className="flex items-center rounded-xl p-1 gap-1"
@@ -450,7 +447,7 @@ export default function ChartPage() {
             <button
               type="button"
               onClick={() => setRightMode('ai')}
-              className="flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-medium transition-all"
+              className="flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-medium transition-all cursor-pointer"
               style={{
                 background:
                   rightMode === 'ai' ? 'rgba(212,168,67,0.15)' : 'transparent',
@@ -461,12 +458,12 @@ export default function ChartPage() {
                 color: rightMode === 'ai' ? 'var(--ac)' : 'var(--tx-2)',
               }}
             >
-              AI 辨證問診
+              {isTh ? 'AI วิเคราะห์ดวง' : 'AI 辨證問診'}
             </button>
             <button
               type="button"
               onClick={() => setRightMode('sidePanel')}
-              className="flex-1 py-1.5 px-2 rounded-lg text-[11px] font-medium transition-all"
+              className="flex-1 py-1.5 px-2 rounded-lg text-[11px] font-medium transition-all cursor-pointer"
               style={{
                 background:
                   rightMode === 'sidePanel' ? 'rgba(212,168,67,0.15)' : 'transparent',
@@ -477,12 +474,12 @@ export default function ChartPage() {
                 color: rightMode === 'sidePanel' ? 'var(--ac)' : 'var(--tx-2)',
               }}
             >
-              八字／磁場／規則
+              {isTh ? 'ปาจื้อ・พลัง・กติกา' : '八字／磁場／規則'}
             </button>
             <button
               type="button"
               onClick={() => setRightMode('both')}
-              className="py-1.5 px-2 rounded-lg text-[10px] font-medium transition-all"
+              className="py-1.5 px-2 rounded-lg text-[10px] font-medium transition-all cursor-pointer"
               style={{
                 background:
                   rightMode === 'both' ? 'rgba(212,168,67,0.15)' : 'transparent',
@@ -492,9 +489,9 @@ export default function ChartPage() {
                     : '1px solid transparent',
                 color: rightMode === 'both' ? 'var(--ac)' : 'var(--tx-3)',
               }}
-              title="同時展開推演面板與 AI 問診"
+              title={isTh ? 'แสดงทั้งแผงคำนวณและแชต AI พร้อมกัน' : '同時展開推演面板與 AI 問診'}
             >
-              同屏展開
+              {isTh ? 'แสดงคู่กัน' : '同屏展開'}
             </button>
           </div>
 

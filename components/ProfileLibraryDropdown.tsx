@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useLanguage } from '@/components/LanguageProvider';
 import {
   deleteHemingRecord,
   deleteProfile,
@@ -44,6 +45,8 @@ export default function ProfileLibraryDropdown({
   compact = false,
 }: ProfileLibraryDropdownProps) {
   const router = useRouter();
+  const { lang } = useLanguage();
+  const isTh = lang === 'th';
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<'personal' | 'heming'>(defaultTab);
   const [profiles, setProfiles] = useState<Profile[]>([]);
@@ -150,10 +153,10 @@ export default function ProfileLibraryDropdown({
           background: open ? 'rgba(212,168,67,0.16)' : 'rgba(212,168,67,0.08)',
           color: 'var(--ac, #d4a843)',
         }}
-        title="查看保存在本機瀏覽器的個人命盤與合盤對話紀錄"
+        title={isTh ? 'ดูประวัติดวงส่วนตัวและดวงคู่ที่บันทึกไว้บนเครื่องนี้' : '查看保存在本機瀏覽器的個人命盤與合盤對話紀錄'}
       >
-        <span>檔案庫</span>
-        <span className="hidden sm:inline">· 我的命盤庫</span>
+        <span>{isTh ? 'คลังดวง' : '檔案庫'}</span>
+        <span className="hidden sm:inline">{isTh ? '· ประวัติของฉัน' : '· 我的命盤庫'}</span>
         {totalCount > 0 && (
           <span
             className="text-[10px] px-1.5 py-0.2 rounded-full font-mono"
@@ -197,7 +200,7 @@ export default function ProfileLibraryDropdown({
                 color: tab === 'personal' ? 'var(--ac)' : 'var(--tx-2)',
               }}
             >
-              個人命盤 ({profiles.length})
+              {isTh ? `ดวงส่วนตัว (${profiles.length})` : `個人命盤 (${profiles.length})`}
             </button>
             <button
               type="button"
@@ -209,7 +212,7 @@ export default function ProfileLibraryDropdown({
                 color: tab === 'heming' ? 'var(--ac)' : 'var(--tx-2)',
               }}
             >
-              合盤紀錄 ({hemingRecords.length})
+              {isTh ? `ดวงคู่ (${hemingRecords.length})` : `合盤紀錄 (${hemingRecords.length})`}
             </button>
           </div>
 
@@ -218,8 +221,17 @@ export default function ProfileLibraryDropdown({
             <div className="max-h-72 overflow-y-auto divide-y" style={{ borderColor: 'var(--bdr)' }}>
               {profiles.length === 0 ? (
                 <div className="px-4 py-6 text-center text-xs leading-relaxed" style={{ color: 'var(--tx-3)' }}>
-                  暫無保存的個人命盤檔案。<br />
-                  起盤後系統會自動將命盤與 AI 對話私密保存在本機瀏覽器中。
+                  {isTh ? (
+                    <>
+                      ยังไม่มีประวัติดวงที่บันทึกไว้<br />
+                      เมื่อผูกดวง ระบบจะบันทึกไว้อย่างเป็นส่วนตัวบนเบราว์เซอร์ของคุณอัตโนมัติ
+                    </>
+                  ) : (
+                    <>
+                      暫無保存的個人命盤檔案。<br />
+                      起盤後系統會自動將命盤與 AI 對話私密保存在本機瀏覽器中。
+                    </>
+                  )}
                 </div>
               ) : (
                 profiles.map(p => {

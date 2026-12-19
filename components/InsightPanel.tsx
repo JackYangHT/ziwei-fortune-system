@@ -38,12 +38,12 @@ interface InsightPanelProps {
 }
 
 const TOPICS = [
-  { key: 'overview',     label: '命格' },
-  { key: 'love',        label: '感情' },
-  { key: 'career',      label: '事業' },
-  { key: 'wealth',      label: '財運' },
-  { key: 'health',      label: '健康' },
-  { key: 'personality', label: '性格' },
+  { key: 'overview',    label: '命格', labelTh: 'ภาพรวม' },
+  { key: 'love',        label: '感情', labelTh: 'ความรัก' },
+  { key: 'career',      label: '事業', labelTh: 'การงาน' },
+  { key: 'wealth',      label: '財運', labelTh: 'การเงิน' },
+  { key: 'health',      label: '健康', labelTh: 'สุขภาพ' },
+  { key: 'personality', label: '性格', labelTh: 'นิสัย' },
 ] as const;
 
 const TOPIC_PROMPTS: Record<string, string> = {
@@ -540,7 +540,7 @@ export default function InsightPanel({
 
       {/* ── Topic buttons ── */}
       <div className="flex-shrink-0 px-2 pt-2.5 pb-2" style={{ borderBottom: '1px solid var(--t-border)' }}>
-        <div className="grid grid-cols-6 gap-1">
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-1">
           {TOPICS.map(t => {
             const isActive = activeTopic === t.key;
             return (
@@ -548,14 +548,14 @@ export default function InsightPanel({
                 key={t.key}
                 onClick={() => handleTopicClick(t.key)}
                 disabled={loading}
-                className="py-1.5 text-[10px] font-medium rounded-lg transition-all duration-150 disabled:opacity-40"
+                className="py-1.5 px-1 text-[10px] font-medium rounded-lg transition-all duration-150 disabled:opacity-40 cursor-pointer truncate"
                 style={{
                   background: isActive ? 'rgba(212,168,67,0.12)' : 'transparent',
                   border: `1px solid ${isActive ? 'rgba(212,168,67,0.3)' : 'var(--t-border)'}`,
                   color: isActive ? 'var(--t-gold)' : 'var(--t-faint)',
                 }}
               >
-                {t.label}
+                {lang === 'th' ? t.labelTh : t.label}
               </button>
             );
           })}
@@ -569,7 +569,9 @@ export default function InsightPanel({
         {messages.length === 0 && (
           <div className="flex flex-col items-center justify-center h-full text-center">
             <div className="text-4xl mb-3" style={{ color: 'var(--t-gold)', opacity: 0.1 }}>✦</div>
-            <p className="text-[10px] animate-pulse" style={{ color: 'var(--t-faint)' }}>導師正在為您望聞問切…</p>
+            <p className="text-[11px] animate-pulse" style={{ color: 'var(--t-faint)' }}>
+              {lang === 'th' ? 'AI กำลังอ่านผังดวง 8 โมดูลให้คุณ…' : '導師正在為您望聞問切…'}
+            </p>
           </div>
         )}
 
@@ -614,11 +616,17 @@ export default function InsightPanel({
                   style={{ color: 'var(--t-faint)' }}
                 >
                   <span style={{ color: 'var(--t-gold)', opacity: 0.4 }}>✦</span>
-                  {showFactCheckActions
-                    ? '高維導師 · 現況事實核對'
-                    : showDiagnosticActions
-                      ? '高維導師 · 初診問詢'
-                      : '高維導師 · 辨證開方'}
+                  {lang === 'th'
+                    ? showFactCheckActions
+                      ? 'ผู้เชี่ยวชาญ AI · ตรวจเช็กข้อมูลปัจจุบัน'
+                      : showDiagnosticActions
+                        ? 'ผู้เชี่ยวชาญ AI · สอบถามยืนยันเบื้องต้น'
+                        : 'ผู้เชี่ยวชาญ AI · วิเคราะห์เหตุและผล'
+                    : showFactCheckActions
+                      ? '高維導師 · 現況事實核對'
+                      : showDiagnosticActions
+                        ? '高維導師 · 初診問詢'
+                        : '高維導師 · 辨證開方'}
                 </div>
                 <AiContent text={msg.content} streaming={loading && isLastMsg} />
 
@@ -746,7 +754,11 @@ export default function InsightPanel({
       >
         {profileName && (
           <div className="text-[9px] mb-1.5 flex items-center justify-between" style={{ color: 'var(--t-faint)' }}>
-            <span>🔒 對話自動保存至本機檔案：{profileName}</span>
+            <span>
+              {lang === 'th'
+                ? `🔒 บันทึกบทสนทนาอัตโนมัติในเครื่อง: ${profileName}`
+                : `🔒 對話自動保存至本機檔案：${profileName}`}
+            </span>
           </div>
         )}
         <div className="flex gap-2">
@@ -768,16 +780,20 @@ export default function InsightPanel({
               }
             }}
             placeholder={
-              loading
-                ? '導師正在回覆中…'
-                : awaitingFactCheck
-                  ? '補充細節或年份（如：2021年有流產經歷），或直接打字回覆…'
-                  : awaitingDiagnostic
-                    ? '點擊上方按鈕印證，或直接說說您的真實近況…'
-                    : '繼續與導師對話，如：今年適合換工作嗎？'
+              lang === 'th'
+                ? loading
+                  ? 'AI กำลังตอบกลับ…'
+                  : 'ถามเพิ่มเติมได้เลย เช่น ปีนี้เหมาะกับการเปลี่ยนงานไหม?'
+                : loading
+                  ? '導師正在回覆中…'
+                  : awaitingFactCheck
+                    ? '補充細節或年份，或直接打字回覆…'
+                    : awaitingDiagnostic
+                      ? '點擊上方按鈕印證，或直接說說您的真實近況…'
+                      : '繼續與導師對話，如：今年適合換工作嗎？'
             }
             disabled={loading}
-            className="flex-1 rounded-lg px-3 py-2 text-[11px] focus:outline-none transition-colors"
+            className="flex-1 min-w-0 rounded-lg px-3 py-2 text-[11px] focus:outline-none transition-colors"
             style={{
               background: 'var(--t-card)',
               border: '1px solid var(--t-border)',
@@ -788,14 +804,24 @@ export default function InsightPanel({
           <button
             onClick={handleSend}
             disabled={loading || (!input.trim() && !(awaitingFactCheck && selectedFactCount > 0))}
-            className="px-3 py-2 rounded-lg text-[11px] font-medium transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+            className="px-3 py-2 rounded-lg text-[11px] font-medium transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
             style={{
               background: 'rgba(212,168,67,0.15)',
               border: '1px solid rgba(212,168,67,0.25)',
               color: 'var(--t-gold)',
             }}
           >
-            {loading ? '…' : awaitingFactCheck ? '提交核對' : awaitingDiagnostic ? '回覆' : '追問'}
+            {loading
+              ? '…'
+              : lang === 'th'
+                ? awaitingFactCheck
+                  ? 'ส่งตรวจ'
+                  : 'ส่งถาม'
+                : awaitingFactCheck
+                  ? '提交核對'
+                  : awaitingDiagnostic
+                    ? '回覆'
+                    : '追問'}
           </button>
         </div>
       </div>

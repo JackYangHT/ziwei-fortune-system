@@ -1,12 +1,19 @@
 'use client';
-import { useState, useMemo, useEffect } from 'react';
+
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { BirthInfo } from '@/lib/ziwei/types';
 import { SHICHEN } from '@/lib/ziwei/constants';
 import { useTheme } from '@/components/ThemeProvider';
-import { PROVINCES } from '@/lib/ziwei/cities';
+import { useLanguage } from '@/components/LanguageProvider';
+import {
+  WORLD_TIMEZONES,
+  findWorldTimezoneById,
+  findWorldTimezoneByStorageOrOffset,
+  formatUtcOffset,
+} from '@/lib/ziwei/world-timezones';
 import { formToBirthInfo, formToTrueSolarTime, resolveFormUtcOffsetMinutes } from '@/lib/ziwei/share';
-import { formatTrueSolarClock } from '@/lib/ziwei/true-solar-time';
+import { formatTrueSolarClock, shiftGregorianDate } from '@/lib/ziwei/true-solar-time';
 
 export interface BirthFormState {
   name: string;
@@ -20,6 +27,8 @@ export interface BirthFormState {
   city: string;
   longitude: number;
   gender: 'male' | 'female';
+  timezoneId?: string;
+  utcOffsetMinutes?: number;
 }
 
 interface BirthFormProps {
@@ -27,22 +36,62 @@ interface BirthFormProps {
   loading?: boolean;
   initialData?: Partial<BirthFormState>;
   onFormSave?: (data: BirthFormState) => void;
-  /** 隐藏内部「立即起盘」按钮（合盘等场景由父级统一触发） */
+  /** 隱藏內部「立即起盤」按鈕（合盤等場景由父級統一觸發） */
   hideSubmit?: boolean;
 }
 
 const SHICHEN_NAMES = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+const SHICHEN_THAI = [
+  'ยามจื่อ (子時)',
+  'ยามโฉ่ว (丑時)',
+  'ยามอิ๋น (寅時)',
+  'ยามเหม่า (卯時)',
+  'ยามเฉิน (辰時)',
+  'ยามซื่อ (巳時)',
+  'ยามอู่ (午時)',
+  'ยามเว่ย (未時)',
+  'ยามเซิน (申時)',
+  'ยามโหย่ว (酉時)',
+  'ยามซวี (戌時)',
+  'ยามไห่ (亥時)',
+];
+const THAI_MONTHS = [
+  '1 (ม.ค.)',
+  '2 (ก.พ.)',
+  '3 (มี.ค.)',
+  '4 (เม.ย.)',
+  '5 (พ.ค.)',
+  '6 (มิ.ย.)',
+  '7 (ก.ค.)',
+  '8 (ส.ค.)',
+  '9 (ก.ย.)',
+  '10 (ต.ค.)',
+  '11 (พ.ย.)',
+  '12 (ธ.ค.)',
+];
 
-/** 检查日期是否合法 */
 function isValidDate(y: number, m: number, d: number): boolean {
   if (!y || !m || !d) return false;
   const date = new Date(y, m - 1, d);
   return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d;
 }
 
+function resolveInitialTimezone(initialData: Partial<BirthFormState> | undefined, defaultId: 'TH' | 'TW') {
+  const byId = findWorldTimezoneById(initialData?.timezoneId);
+  if (byId) return byId;
+  const byStorage = findWorldTimezoneByStorageOrOffset(initialData?.province, initialData?.utcOffsetMinutes);
+  if (byStorage) return byStorage;
+  return findWorldTimezoneById(defaultId) ?? WORLD_TIMEZONES[0];
+}
+
 export default function BirthForm({ onSubmit, loading, initialData, onFormSave, hideSubmit }: BirthFormProps) {
   const { theme } = useTheme();
+  const { lang } = useLanguage();
   const isDark = theme === 'dark';
+  const isTh = lang === 'th';
+
+  const defaultTzId: 'TH' | 'TW' = isTh ? 'TH' : 'TW';
+  const initialTz = resolveInitialTimezone(initialData, defaultTzId);
 
   const [form, setForm] = useState<BirthFormState>({
     name: initialData?.name ?? '',
@@ -52,18 +101,44 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
     clockHour: initialData?.clockHour ?? '8',
     clockMinute: initialData?.clockMinute ?? '0',
     unknownTime: initialData?.unknownTime ?? false,
-    province: initialData?.province ?? '',
+    province: initialData?.province || initialTz.storageName,
     city: initialData?.city ?? '',
-    longitude: initialData?.longitude ?? 120,
+    longitude: initialData?.longitude ?? initialTz.longitude,
     gender: initialData?.gender ?? 'male',
+    timezoneId: initialData?.timezoneId ?? initialTz.id,
+    utcOffsetMinutes: initialData?.utcOffsetMinutes ?? initialTz.utcOffsetMinutes,
   });
 
+  const [userPickedTz, setUserPickedTz] = useState(Boolean(initialData?.timezoneId || initialData?.province));
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [submitAttempted, setSubmitAttempted] = useState(false);
 
-  // 当外部 initialData 发生变化（例如通过分享链接或父级重置生辰）时，同步表单状态
+  // 當切換語言且用戶尚未手動改過出生國家時，自動切換為該語言常用預設國家（泰語→泰國 UTC+7，繁中→台灣 UTC+8）
+  useEffect(() => {
+    if (userPickedTz) return;
+    const nextTz = findWorldTimezoneById(isTh ? 'TH' : 'TW');
+    if (!nextTz) return;
+    setForm(prev =>
+      prev.timezoneId === nextTz.id
+        ? prev
+        : {
+            ...prev,
+            timezoneId: nextTz.id,
+            utcOffsetMinutes: nextTz.utcOffsetMinutes,
+            province: nextTz.storageName,
+            city: '',
+            longitude: nextTz.longitude,
+          },
+    );
+  }, [isTh, userPickedTz]);
+
+  // 外部 initialData 變化時同步
   useEffect(() => {
     if (!initialData) return;
+    const tz = resolveInitialTimezone(initialData, isTh ? 'TH' : 'TW');
+    if (initialData.timezoneId || initialData.province) {
+      setUserPickedTz(true);
+    }
     setForm(prev => ({
       name: initialData.name ?? prev.name,
       year: initialData.year ?? prev.year,
@@ -72,10 +147,12 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
       clockHour: initialData.clockHour ?? prev.clockHour,
       clockMinute: initialData.clockMinute ?? prev.clockMinute,
       unknownTime: initialData.unknownTime ?? prev.unknownTime,
-      province: initialData.province ?? prev.province,
-      city: initialData.city ?? prev.city,
-      longitude: initialData.longitude ?? prev.longitude,
+      province: initialData.province || tz.storageName,
+      city: initialData.city ?? '',
+      longitude: initialData.longitude ?? tz.longitude,
       gender: initialData.gender ?? prev.gender,
+      timezoneId: initialData.timezoneId ?? tz.id,
+      utcOffsetMinutes: initialData.utcOffsetMinutes ?? tz.utcOffsetMinutes,
     }));
   }, [
     initialData?.name,
@@ -89,75 +166,105 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
     initialData?.city,
     initialData?.longitude,
     initialData?.gender,
+    initialData?.timezoneId,
+    initialData?.utcOffsetMinutes,
+    isTh,
   ]);
 
-  // 表单状态变化时实时同步给父级（合盘等场景下父级靠这个收集双方数据）
   useEffect(() => {
     onFormSave?.({ ...form });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form]);
 
-  const cityList = useMemo(() => {
-    const prov = PROVINCES.find(p => p.name === form.province);
-    return prov ? prov.cities : [];
-  }, [form.province]);
+  const activeTz =
+    findWorldTimezoneById(form.timezoneId) ??
+    findWorldTimezoneByStorageOrOffset(form.province, form.utcOffsetMinutes) ??
+    WORLD_TIMEZONES[0];
 
-  const solarTime = formToTrueSolarTime(form);
-  const branch = form.unknownTime ? 0 : solarTime.branch;
-  const offsetMin = Math.round(solarTime.totalCorrectionMinutes);
+  const chinaTime = formToTrueSolarTime(form);
+  const branch = form.unknownTime ? 0 : chinaTime.branch;
   const shichenInfo = SHICHEN[branch];
-  const utcOffsetMin = form.province ? (resolveFormUtcOffsetMinutes(form) ?? 480) : 480;
-  const tzHours = utcOffsetMin / 60;
-  const tzLabel = utcOffsetMin === 480
-    ? '北京时间 / UTC+8'
-    : `当地时间 / UTC${tzHours >= 0 ? '+' : ''}${tzHours}（中央经线 ${(utcOffsetMin / 4).toFixed(0)}°${utcOffsetMin >= 0 ? 'E' : 'W'}）`;
+  const utcOffsetMin = resolveFormUtcOffsetMinutes(form) ?? activeTz.utcOffsetMinutes;
+  const utcLabel = formatUtcOffset(utcOffsetMin);
+  const diffFromChinaMin = 480 - utcOffsetMin;
+  const diffHoursText =
+    diffFromChinaMin === 0
+      ? isTh
+        ? 'ตรงกับเวลาประเทศจีน (UTC+8)'
+        : '與中國時間（UTC+8）相同'
+      : isTh
+        ? `ต่างจากเวลาจีน ${diffFromChinaMin > 0 ? '+' : ''}${(diffFromChinaMin / 60).toFixed(diffFromChinaMin % 60 === 0 ? 0 : 1)} ชม.`
+        : `換算中國時間 ${diffFromChinaMin > 0 ? '+' : ''}${(diffFromChinaMin / 60).toFixed(diffFromChinaMin % 60 === 0 ? 0 : 1)} 小時`;
 
-  // ─── 校验逻辑 ───────────────────────────────────────────
   const y = parseInt(form.year) || 0;
   const m = parseInt(form.month) || 0;
   const d = parseInt(form.day) || 0;
 
+  const chinaDateText = (() => {
+    if (!chinaTime.dateValid) return '';
+    const shifted = chinaTime.dayOffset !== 0 ? shiftGregorianDate({ year: y, month: m, day: d }, chinaTime.dayOffset) : { year: y, month: m, day: d };
+    return `${shifted.year}-${String(shifted.month).padStart(2, '0')}-${String(shifted.day).padStart(2, '0')}`;
+  })();
+
   const errors = {
-    year: !form.year ? '请选择出生年份'
-      : y < 1900 || y > 2026 ? '年份范围：1900–2026'
-      : '',
-    month: !form.month ? '请选择月份' : '',
-    day: !form.day ? '请选择日期'
-      : form.year && form.month && !isValidDate(y, m, d) ? `${m}月没有${d}日`
-      : '',
+    year: !form.year
+      ? isTh
+        ? 'กรุณาเลือกปีเกิด'
+        : '請選擇出生年份'
+      : y < 1900 || y > 2026
+        ? isTh
+          ? 'ช่วงปีที่รองรับ: 1900–2026'
+          : '年份範圍：1900–2026'
+        : '',
+    month: !form.month ? (isTh ? 'กรุณาเลือกเดือน' : '請選擇月份') : '',
+    day: !form.day
+      ? isTh
+        ? 'กรุณาเลือกวัน'
+        : '請選擇日期'
+      : form.year && form.month && !isValidDate(y, m, d)
+        ? isTh
+          ? `เดือน ${m} ไม่มีวันที่ ${d}`
+          : `${m}月沒有${d}日`
+        : '',
   };
   const hasError = Object.values(errors).some(Boolean);
 
-  // ─── 完成度（用于进度条） ────────────────────────────────
   const steps = [
     !!form.year && !!form.month && !!form.day && !errors.year && !errors.month && !errors.day,
-    !!form.province && !!form.city,
+    !!form.timezoneId || !!form.province,
     form.unknownTime || (!!form.clockHour && !!form.clockMinute),
-    true, // 性别有默认值
+    true,
   ];
-  const completedSteps = steps.filter(Boolean).length;
 
-  // ─── Summary chip：全部必填完成后显示 ───────────────────
   const showSummary = steps[0] && steps[2] && !hasError;
   const summaryText = showSummary
     ? [
-        `${y}年${m}月${d}日`,
-        form.city || (form.province ? form.province : ''),
-        form.unknownTime ? '时辰不详' : `${SHICHEN_NAMES[branch]}时`,
-        form.gender === 'male' ? '男' : '女',
-      ].filter(Boolean).join(' · ')
+        isTh ? `${y}/${String(m).padStart(2, '0')}/${String(d).padStart(2, '0')} (${utcLabel})` : `${y}年${m}月${d}日（${utcLabel}）`,
+        form.unknownTime
+          ? isTh
+            ? 'ไม่ทราบเวลาเกิด (ยามจื่อ)'
+            : '時辰不詳（子時）'
+          : isTh
+            ? `เวลาจีน ${formatTrueSolarClock(chinaTime)} · ${SHICHEN_THAI[branch]}`
+            : `中國時間 ${formatTrueSolarClock(chinaTime)} · ${SHICHEN_NAMES[branch]}時`,
+        form.gender === 'male' ? (isTh ? 'ชาย' : '男') : isTh ? 'หญิง' : '女',
+      ]
+        .filter(Boolean)
+        .join(' · ')
     : '';
 
-  const handleProvince = (prov: string) => {
-    const provData = PROVINCES.find(p => p.name === prov);
-    const firstCity = provData?.cities[0];
-    setForm({ ...form, province: prov, city: firstCity?.name || '', longitude: firstCity?.longitude ?? 120 });
-  };
-
-  const handleCity = (cityName: string) => {
-    const prov = PROVINCES.find(p => p.name === form.province);
-    const cityData = prov?.cities.find(c => c.name === cityName);
-    setForm({ ...form, city: cityName, longitude: cityData?.longitude ?? 120 });
+  const handleTimezoneChange = (tzId: string) => {
+    const tz = findWorldTimezoneById(tzId);
+    if (!tz) return;
+    setUserPickedTz(true);
+    setForm(prev => ({
+      ...prev,
+      timezoneId: tz.id,
+      utcOffsetMinutes: tz.utcOffsetMinutes,
+      province: tz.storageName,
+      city: '',
+      longitude: tz.longitude,
+    }));
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -166,41 +273,38 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
     setTouched({ year: true, month: true, day: true });
     if (hasError) return;
     onFormSave?.({ ...form });
-    // 统一走 lib/ziwei/share.ts 的转换：它负责晚子时换日（23:00–23:59 按次日排盘）。
-    // 在这里手拼 BirthInfo 会绕过这条规则，使 /chart 与 /heming 对同一份输入排出相差一天的盘。
     onSubmit(formToBirthInfo(form));
   };
 
-  // ─── 样式变量 ────────────────────────────────────────────
+  // ─── 樣式變數 ────────────────────────────────────────────
   const bg = isDark ? 'rgba(8,16,40,0.85)' : 'rgba(255,255,255,0.92)';
-  const border = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(200,160,60,0.2)';
-  // 暗色模式标签提亮：从 rgba(74,112,144,1) → rgba(180,200,225,0.9)
-  const labelClr = isDark ? 'rgba(180,200,225,0.9)' : 'rgba(120,80,10,0.55)';
-  const inputBg = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(255,252,240,0.8)';
-  const inputBorder = isDark ? 'rgba(255,255,255,0.18)' : 'rgba(200,160,60,0.25)';
-  // 输入文字提亮：从 #c8d8f0 → #e8eef8
+  const border = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(200,160,60,0.22)';
+  const labelClr = isDark ? 'rgba(180,200,225,0.92)' : 'rgba(110,72,10,0.82)';
+  const inputBg = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(255,252,240,0.85)';
+  const inputBorder = isDark ? 'rgba(255,255,255,0.18)' : 'rgba(200,160,60,0.28)';
   const inputClr = isDark ? '#e8eef8' : '#2a1a00';
-  const focusBorder = isDark ? 'rgba(212,168,67,0.5)' : 'rgba(180,120,20,0.5)';
+  const focusBorder = isDark ? 'rgba(212,168,67,0.55)' : 'rgba(180,120,20,0.55)';
   const errorClr = isDark ? '#f87171' : '#dc2626';
-  const panelBg = isDark ? 'rgba(255,255,255,0.03)' : 'rgba(255,250,235,0.7)';
-  const panelBorder = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(200,160,60,0.2)';
+  const panelBg = isDark ? 'rgba(255,255,255,0.03)' : 'rgba(255,250,235,0.72)';
+  const panelBorder = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(200,160,60,0.22)';
   const goldText = isDark ? '#d4a843' : '#7a5008';
   const summaryBg = isDark ? 'rgba(37,99,235,0.12)' : 'rgba(37,99,235,0.07)';
   const summaryBorder = isDark ? 'rgba(37,99,235,0.35)' : 'rgba(37,99,235,0.25)';
-  const summaryClr = isDark ? 'rgba(147,197,253,0.9)' : 'rgba(37,99,235,0.85)';
+  const summaryClr = isDark ? 'rgba(147,197,253,0.95)' : 'rgba(37,99,235,0.88)';
 
-  const inputStyle = {
+  const inputStyle: React.CSSProperties = {
     background: inputBg,
     border: `1px solid ${inputBorder}`,
     color: inputClr,
-    borderRadius: '14px',
-    padding: '10px 14px',
+    borderRadius: '12px',
+    padding: '10px 10px',
     fontSize: '13px',
     width: '100%',
+    minWidth: 0,
     outline: 'none',
     transition: 'border-color 0.2s',
     scrollMarginBottom: '140px',
-  } as React.CSSProperties;
+  };
 
   const handleMobileFocus = (el: HTMLElement) => {
     if (typeof window !== 'undefined' && window.innerWidth < 768) {
@@ -232,39 +336,69 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
 
   const showErr = (field: string) => touched[field] || submitAttempted;
 
+  const primaryZones = WORLD_TIMEZONES.filter(z => z.group === 'primary');
+  const asiaZones = WORLD_TIMEZONES.filter(z => z.group === 'asia');
+  const europeAfricaZones = WORLD_TIMEZONES.filter(z => z.group === 'europe_africa');
+  const americasZones = WORLD_TIMEZONES.filter(z => z.group === 'americas');
+
   return (
     <motion.form
       onSubmit={handleSubmit}
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-      style={{ background: bg, border: `1px solid ${border}`, borderRadius: '24px', padding: '28px', backdropFilter: 'blur(20px)' }}
+      transition={{ duration: 0.45 }}
+      className="w-full min-w-0 p-4 sm:p-6"
+      style={{
+        background: bg,
+        border: `1px solid ${border}`,
+        borderRadius: '20px',
+        backdropFilter: 'blur(20px)',
+      }}
     >
-      {/* 标题 */}
-      <h3 style={{ color: goldText, fontSize: '12px', letterSpacing: '0.4em', textAlign: 'center', marginBottom: '20px', fontWeight: 500 }}>
-        ── 输入生辰八字 ──
+      {/* 標題 */}
+      <h3
+        style={{
+          color: goldText,
+          fontSize: '12px',
+          letterSpacing: isTh ? '0.06em' : '0.32em',
+          textAlign: 'center',
+          marginBottom: '16px',
+          fontWeight: 600,
+        }}
+      >
+        {isTh ? '── กรอกวันเดือนปีและเวลาเกิด ──' : '── 輸入生辰八字 ──'}
       </h3>
 
-      {/* ── 进度条 ── */}
-      <div style={{ display: 'flex', gap: '4px', marginBottom: '20px' }}>
+      {/* 進度條 */}
+      <div style={{ display: 'flex', gap: '4px', marginBottom: '18px' }}>
         {steps.map((done, i) => (
           <motion.div
             key={i}
-            animate={{ background: done ? (isDark ? '#d4a843' : '#b07820') : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(200,160,60,0.15)') }}
+            animate={{
+              background: done
+                ? isDark
+                  ? '#d4a843'
+                  : '#b07820'
+                : isDark
+                  ? 'rgba(255,255,255,0.08)'
+                  : 'rgba(200,160,60,0.15)',
+            }}
             transition={{ duration: 0.3 }}
             style={{ flex: 1, height: '2px', borderRadius: '2px' }}
           />
         ))}
       </div>
 
-      {/* ── 姓名 ── */}
-      <div style={{ marginBottom: '16px' }}>
-        <label style={{ display: 'block', fontSize: '11px', color: labelClr, marginBottom: '6px', letterSpacing: '0.05em' }}>
-          姓名（可选 · 填写后自动保存至本机命盘库）
+      {/* 姓名 */}
+      <div className="mb-4">
+        <label style={{ display: 'block', fontSize: '11px', color: labelClr, marginBottom: '6px' }}>
+          {isTh
+            ? 'ชื่อ / ชื่อเล่น (ไม่บังคับ · กรอกแล้วบันทึกเก็บในเครื่องอัตโนมัติ)'
+            : '姓名（選填 · 填寫後自動保存至本機命盤庫）'}
         </label>
         <input
           type="text"
-          placeholder="请输入姓名（如：小明）"
+          placeholder={isTh ? 'กรอกชื่อหรือชื่อเล่น (เช่น มินท์)' : '請輸入姓名（如：小明）'}
           value={form.name}
           onChange={e => setForm({ ...form, name: e.target.value })}
           style={inputStyle}
@@ -272,55 +406,74 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
             e.target.style.borderColor = focusBorder;
             handleMobileFocus(e.currentTarget);
           }}
-          onBlur={e => { e.target.style.borderColor = inputBorder; }}
+          onBlur={e => {
+            e.target.style.borderColor = inputBorder;
+          }}
         />
       </div>
 
-      {/* ── 出生日期 ── */}
-      <div style={{ marginBottom: '16px' }}>
-        <label style={{ display: 'block', fontSize: '11px', color: labelClr, marginBottom: '6px', letterSpacing: '0.05em' }}>出生日期（公历）</label>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px' }}>
-          <div>
+      {/* 出生日期（西曆） */}
+      <div className="mb-4">
+        <label style={{ display: 'block', fontSize: '11px', color: labelClr, marginBottom: '6px' }}>
+          {isTh ? 'วันเดือนปีเกิด (ค.ศ. / เทียบ พ.ศ.)' : '出生日期（西曆）'}
+        </label>
+        <div className="grid grid-cols-3 gap-2">
+          <div className="min-w-0">
             <select
               value={form.year}
-              onChange={e => { setForm({ ...form, year: e.target.value }); setTouched(t => ({ ...t, year: true })); }}
+              onChange={e => {
+                setForm({ ...form, year: e.target.value });
+                setTouched(t => ({ ...t, year: true }));
+              }}
               onFocus={e => handleMobileFocus(e.currentTarget)}
               style={showErr('year') && errors.year ? errorInputStyle : inputStyle}
               required
             >
-              <option value="">年份</option>
+              <option value="">{isTh ? 'ปี ค.ศ.' : '年份'}</option>
               {Array.from({ length: 127 }, (_, i) => 2026 - i).map(yr => (
-                <option key={yr} value={String(yr)}>{yr}</option>
+                <option key={yr} value={String(yr)}>
+                  {isTh ? `${yr} (พ.ศ.${yr + 543})` : `${yr} 年`}
+                </option>
               ))}
             </select>
             <FieldError msg={showErr('year') ? errors.year : ''} />
           </div>
-          <div>
+          <div className="min-w-0">
             <select
               value={form.month}
-              onChange={e => { setForm({ ...form, month: e.target.value }); setTouched(t => ({ ...t, month: true })); }}
+              onChange={e => {
+                setForm({ ...form, month: e.target.value });
+                setTouched(t => ({ ...t, month: true }));
+              }}
               onFocus={e => handleMobileFocus(e.currentTarget)}
               style={showErr('month') && errors.month ? errorInputStyle : inputStyle}
               required
             >
-              <option value="">月份</option>
+              <option value="">{isTh ? 'เดือน' : '月份'}</option>
               {Array.from({ length: 12 }, (_, i) => i + 1).map(mo => (
-                <option key={mo} value={String(mo)}>{mo} 月</option>
+                <option key={mo} value={String(mo)}>
+                  {isTh ? THAI_MONTHS[mo - 1] : `${mo} 月`}
+                </option>
               ))}
             </select>
             <FieldError msg={showErr('month') ? errors.month : ''} />
           </div>
-          <div>
+          <div className="min-w-0">
             <select
               value={form.day}
-              onChange={e => { setForm({ ...form, day: e.target.value }); setTouched(t => ({ ...t, day: true })); }}
+              onChange={e => {
+                setForm({ ...form, day: e.target.value });
+                setTouched(t => ({ ...t, day: true }));
+              }}
               onFocus={e => handleMobileFocus(e.currentTarget)}
               style={showErr('day') && errors.day ? errorInputStyle : inputStyle}
               required
             >
-              <option value="">日期</option>
+              <option value="">{isTh ? 'วันที่' : '日期'}</option>
               {Array.from({ length: 31 }, (_, i) => i + 1).map(dy => (
-                <option key={dy} value={String(dy)}>{dy} 日</option>
+                <option key={dy} value={String(dy)}>
+                  {isTh ? `${dy}` : `${dy} 日`}
+                </option>
               ))}
             </select>
             <FieldError msg={showErr('day') ? errors.day : ''} />
@@ -328,79 +481,92 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
         </div>
       </div>
 
-      {/* ── 出生地点 ── */}
-      <div style={{ marginBottom: '16px' }}>
-        <label style={{ display: 'block', fontSize: '11px', color: labelClr, marginBottom: '6px', letterSpacing: '0.05em' }}>出生地点（用于真太阳时校正）</label>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-          <select
-            value={form.province}
-            onChange={e => handleProvince(e.target.value)}
-            style={inputStyle}
-            onFocus={e => {
-              e.target.style.borderColor = focusBorder;
-              handleMobileFocus(e.currentTarget);
-            }}
-            onBlur={e => { e.target.style.borderColor = inputBorder; }}
-          >
-            <option value="">省份 / 直辖市</option>
-            {PROVINCES.map(p => (
-              <option key={p.name} value={p.name}>{p.name}</option>
+      {/* 出生國家／世界時區（泰國、台灣、中國各單一時間，並涵蓋全世界時區） */}
+      <div className="mb-4">
+        <label style={{ display: 'block', fontSize: '11px', color: labelClr, marginBottom: '6px' }}>
+          {isTh
+            ? 'ประเทศ / เขตเวลาที่เกิด (รองรับทุกประเทศทั่วโลก)'
+            : '出生國家／世界時區（泰國・台灣・中國各單一時間，含全球時區）'}
+        </label>
+        <select
+          value={activeTz.id}
+          onChange={e => handleTimezoneChange(e.target.value)}
+          style={inputStyle}
+          onFocus={e => {
+            e.target.style.borderColor = focusBorder;
+            handleMobileFocus(e.currentTarget);
+          }}
+          onBlur={e => {
+            e.target.style.borderColor = inputBorder;
+          }}
+        >
+          <optgroup label={isTh ? 'ประเทศยอดนิยม' : '常用國家'}>
+            {primaryZones.map(z => (
+              <option key={z.id} value={z.id}>
+                {isTh ? z.labelTh : z.labelZh}
+              </option>
             ))}
-          </select>
-          <select
-            value={form.city}
-            onChange={e => handleCity(e.target.value)}
-            disabled={!form.province}
-            style={{ ...inputStyle, opacity: form.province ? 1 : 0.45 }}
-            onFocus={e => {
-              e.target.style.borderColor = focusBorder;
-              handleMobileFocus(e.currentTarget);
-            }}
-            onBlur={e => { e.target.style.borderColor = inputBorder; }}
-          >
-            <option value="">{form.province ? '城市' : '先选省份'}</option>
-            {cityList.map(c => (
-              <option key={c.name} value={c.name}>{c.name}</option>
+          </optgroup>
+          <optgroup label={isTh ? 'เอเชียและแปซิฟิก' : '亞太與中東時區'}>
+            {asiaZones.map(z => (
+              <option key={z.id} value={z.id}>
+                {isTh ? z.labelTh : z.labelZh}
+              </option>
             ))}
-          </select>
-        </div>
-        <AnimatePresence mode="wait">
-          {form.province ? (
-            <motion.p
-              key="location-info"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              style={{ fontSize: '10px', color: isDark ? 'rgba(180,210,235,0.85)' : 'rgba(100,70,10,0.5)', marginTop: '5px' }}
-            >
-              {form.city || '（请选择城市）'} · 经度 {form.longitude.toFixed(1)}°E · 时区 UTC{tzHours >= 0 ? '+' : ''}{tzHours} · 总时差 {offsetMin > 0 ? '+' : ''}{offsetMin} 分钟{solarTime.dateValid ? '（含均时差）' : ''}
-            </motion.p>
-          ) : (
-            <motion.p
-              key="location-hint"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              style={{ fontSize: '10px', color: isDark ? 'rgba(165,185,210,0.7)' : 'rgba(140,100,20,0.45)', marginTop: '5px' }}
-            >
-              * 倪海厦批命用真太阳时，建议填写出生地以自动校正时辰
-            </motion.p>
-          )}
-        </AnimatePresence>
+          </optgroup>
+          <optgroup label={isTh ? 'ยุโรปและแอฟริกา' : '歐洲與非洲時區'}>
+            {europeAfricaZones.map(z => (
+              <option key={z.id} value={z.id}>
+                {isTh ? z.labelTh : z.labelZh}
+              </option>
+            ))}
+          </optgroup>
+          <optgroup label={isTh ? 'อเมริกาและแปซิฟิกตะวันตก' : '美洲與大西洋時區'}>
+            {americasZones.map(z => (
+              <option key={z.id} value={z.id}>
+                {isTh ? z.labelTh : z.labelZh}
+              </option>
+            ))}
+          </optgroup>
+        </select>
+        <p
+          className="mt-1.5 leading-relaxed"
+          style={{ fontSize: '10.5px', color: isDark ? 'rgba(180,210,235,0.85)' : 'rgba(100,70,10,0.72)' }}
+        >
+          {isTh
+            ? `✦ โหราศาสตร์จื่อเวย (紫微) และปาจื้อ (八字) ยึดเวลาประเทศจีน (UTC+8) เป็นมาตรฐาน · ${diffHoursText}`
+            : `✦ 紫微斗數與八字一律以中國時間（UTC+8）為準 · ${diffHoursText}`}
+        </p>
       </div>
 
-      {/* ── 出生时间 ── */}
-      <div style={{ marginBottom: '16px' }}>
-        <label style={{ display: 'block', fontSize: '11px', color: labelClr, marginBottom: '6px', letterSpacing: '0.05em' }}>出生时间（{tzLabel}）</label>
-        <div style={{ borderRadius: '14px', padding: '12px', background: panelBg, border: `1px solid ${panelBorder}`, opacity: form.unknownTime ? 0.45 : 1, pointerEvents: form.unknownTime ? 'none' : 'auto', transition: 'opacity 0.2s' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '8px' }}>
+      {/* 出生時間（當地時間 → 自動換算中國時間 UTC+8） */}
+      <div className="mb-4">
+        <label style={{ display: 'block', fontSize: '11px', color: labelClr, marginBottom: '6px' }}>
+          {isTh
+            ? `เวลาเกิดตามเวลาท้องถิ่น (${utcLabel})`
+            : `出生當地時間（${utcLabel}）`}
+        </label>
+        <div
+          style={{
+            borderRadius: '14px',
+            padding: '12px',
+            background: panelBg,
+            border: `1px solid ${panelBorder}`,
+            opacity: form.unknownTime ? 0.45 : 1,
+            pointerEvents: form.unknownTime ? 'none' : 'auto',
+            transition: 'opacity 0.2s',
+          }}
+        >
+          <div className="grid grid-cols-2 gap-2 mb-2.5">
             <select
               value={form.clockHour}
               onChange={e => setForm({ ...form, clockHour: e.target.value })}
               style={inputStyle}
             >
               {Array.from({ length: 24 }, (_, i) => i).map(h => (
-                <option key={h} value={String(h)}>{h.toString().padStart(2, '0')} 时</option>
+                <option key={h} value={String(h)}>
+                  {isTh ? `${h.toString().padStart(2, '0')} น.` : `${h.toString().padStart(2, '0')} 時`}
+                </option>
               ))}
             </select>
             <select
@@ -409,42 +575,76 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
               style={inputStyle}
             >
               {Array.from({ length: 60 }, (_, i) => i).map(min => (
-                <option key={min} value={String(min)}>{min.toString().padStart(2, '0')} 分</option>
+                <option key={min} value={String(min)}>
+                  {isTh ? `${min.toString().padStart(2, '0')} นาที` : `${min.toString().padStart(2, '0')} 分`}
+                </option>
               ))}
             </select>
           </div>
-          {/* 真太阳时结果 */}
-          <div style={{ textAlign: 'center', padding: '4px 0' }}>
-            <span style={{ fontSize: '10px', color: isDark ? 'rgba(170,195,220,0.75)' : 'rgba(140,100,20,0.5)' }}>
-              真太阳时 {formatTrueSolarClock(solarTime)} →{' '}
-            </span>
-            <span style={{ fontSize: '15px', color: goldText, fontWeight: 600, letterSpacing: '0.08em' }}>
-              {SHICHEN_NAMES[branch]}时
-            </span>
-            {shichenInfo && (
-              <span style={{ fontSize: '10px', color: isDark ? 'rgba(170,195,220,0.75)' : 'rgba(140,100,20,0.5)', marginLeft: '4px' }}>
-                （{shichenInfo.range}）
+
+          {/* 中國標準時間換算與時辰結果 */}
+          <div className="text-center py-1 space-y-0.5">
+            <div style={{ fontSize: '11px', color: isDark ? 'rgba(180,205,235,0.88)' : 'rgba(110,72,10,0.78)' }}>
+              {isTh ? 'แปลงเป็นเวลาประเทศจีน (UTC+8): ' : '換算中國時間（UTC+8）：'}
+              <strong style={{ color: goldText }}>
+                {chinaDateText ? `${chinaDateText} ` : ''}
+                {formatTrueSolarClock(chinaTime)}
+              </strong>
+              {chinaTime.dayOffset !== 0 && (
+                <span
+                  className="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-semibold"
+                  style={{ background: 'rgba(245,158,11,0.18)', color: isDark ? '#fbbf24' : '#b45309' }}
+                >
+                  {chinaTime.dayOffset > 0
+                    ? isTh
+                      ? `+${chinaTime.dayOffset} วัน`
+                      : `+${chinaTime.dayOffset} 天`
+                    : isTh
+                      ? `${chinaTime.dayOffset} วัน`
+                      : `${chinaTime.dayOffset} 天`}
+                </span>
+              )}
+            </div>
+            <div>
+              <span style={{ fontSize: '14px', color: goldText, fontWeight: 700, letterSpacing: '0.06em' }}>
+                {isTh ? SHICHEN_THAI[branch] : `${SHICHEN_NAMES[branch]}時`}
               </span>
-            )}
+              {shichenInfo && (
+                <span
+                  style={{
+                    fontSize: '10.5px',
+                    color: isDark ? 'rgba(170,195,220,0.78)' : 'rgba(120,80,10,0.65)',
+                    marginLeft: '6px',
+                  }}
+                >
+                  ({shichenInfo.range})
+                </span>
+              )}
+            </div>
           </div>
         </div>
-        <label style={{ display: 'flex', alignItems: 'center', gap: '7px', marginTop: '8px', cursor: 'pointer' }}>
+
+        <label className="flex items-center gap-2 mt-2 cursor-pointer">
           <input
             type="checkbox"
             checked={form.unknownTime}
             onChange={e => setForm({ ...form, unknownTime: e.target.checked })}
-            style={{ width: '14px', height: '14px', borderRadius: '4px', cursor: 'pointer' }}
+            style={{ width: '14px', height: '14px', borderRadius: '4px', cursor: 'pointer', flexShrink: 0 }}
           />
-          <span style={{ fontSize: '10px', color: isDark ? 'rgba(165,185,210,0.7)' : 'rgba(140,100,20,0.45)' }}>
-            不知道出生时间，以子时（23:00–01:00）起盘
+          <span style={{ fontSize: '11px', color: isDark ? 'rgba(175,195,220,0.8)' : 'rgba(110,75,15,0.7)' }}>
+            {isTh
+              ? 'ไม่ทราบเวลาเกิดที่แน่นอน (ใช้ยามจื่อ 子時 23:00–01:00 แทน)'
+              : '不知道出生時間，以子時（23:00–01:00）起盤'}
           </span>
         </label>
       </div>
 
-      {/* ── 性别 ── */}
-      <div style={{ marginBottom: '20px' }}>
-        <label style={{ display: 'block', fontSize: '11px', color: labelClr, marginBottom: '6px', letterSpacing: '0.05em' }}>性别</label>
-        <div style={{ display: 'flex', gap: '10px' }}>
+      {/* 性別 */}
+      <div className="mb-5">
+        <label style={{ display: 'block', fontSize: '11px', color: labelClr, marginBottom: '6px' }}>
+          {isTh ? 'เพศ' : '性別'}
+        </label>
+        <div className="grid grid-cols-2 gap-2.5">
           {(['male', 'female'] as const).map(g => {
             const active = form.gender === g;
             const isMale = g === 'male';
@@ -456,26 +656,29 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
                 onClick={() => setForm({ ...form, gender: g })}
                 whileTap={{ scale: 0.97 }}
                 style={{
-                  flex: 1,
-                  padding: '11px',
-                  borderRadius: '14px',
+                  padding: '10px',
+                  borderRadius: '12px',
                   fontSize: '13px',
                   fontWeight: 500,
                   border: `1px solid ${active ? `rgba(${accent},0.6)` : inputBorder}`,
-                  background: active ? `rgba(${accent},0.08)` : inputBg,
-                  color: active ? `rgba(${accent},0.9)` : (isDark ? 'rgba(190,205,225,0.7)' : 'rgba(100,80,40,0.4)'),
+                  background: active ? `rgba(${accent},0.10)` : inputBg,
+                  color: active
+                    ? `rgba(${accent},0.95)`
+                    : isDark
+                      ? 'rgba(190,205,225,0.78)'
+                      : 'rgba(100,80,40,0.65)',
                   transition: 'all 0.2s',
                   cursor: 'pointer',
                 }}
               >
-                {isMale ? '♂ 男' : '♀ 女'}
+                {isMale ? (isTh ? '♂ ชาย' : '♂ 男') : isTh ? '♀ หญิง' : '♀ 女'}
               </motion.button>
             );
           })}
         </div>
       </div>
 
-      {/* ── 确认信息 Summary Chip ── */}
+      {/* Summary Chip */}
       <AnimatePresence>
         {showSummary && (
           <motion.div
@@ -484,17 +687,19 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
             exit={{ opacity: 0, y: -8, height: 0, marginBottom: 0 }}
             transition={{ duration: 0.25, ease: 'easeOut' }}
           >
-            <div style={{
-              background: summaryBg,
-              border: `1px solid ${summaryBorder}`,
-              borderRadius: '12px',
-              padding: '9px 14px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-            }}>
-              <span style={{ fontSize: '12px', color: summaryClr }}>✓</span>
-              <span style={{ fontSize: '11px', color: summaryClr, letterSpacing: '0.03em', flex: 1 }}>
+            <div
+              style={{
+                background: summaryBg,
+                border: `1px solid ${summaryBorder}`,
+                borderRadius: '12px',
+                padding: '9px 12px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+              }}
+            >
+              <span style={{ fontSize: '12px', color: summaryClr, flexShrink: 0 }}>✓</span>
+              <span style={{ fontSize: '11px', color: summaryClr, flex: 1, wordBreak: 'break-word' }}>
                 {summaryText}
               </span>
             </div>
@@ -502,42 +707,57 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
         )}
       </AnimatePresence>
 
-      {/* ── 提交按钮 ── */}
-      {!hideSubmit && <motion.button
-        type="submit"
-        disabled={loading}
-        whileHover={loading ? {} : { scale: 1.01 }}
-        whileTap={loading ? {} : { scale: 0.98 }}
-        style={{
-          width: '100%',
-          padding: '14px',
-          borderRadius: '16px',
-          fontSize: '13px',
-          fontWeight: 600,
-          letterSpacing: '0.15em',
-          border: 'none',
-          cursor: loading ? 'not-allowed' : 'pointer',
-          background: loading
-            ? (isDark ? 'rgba(212,168,67,0.15)' : 'rgba(180,120,20,0.15)')
-            : (isDark
-              ? 'linear-gradient(135deg, rgba(180,130,40,0.9), rgba(240,200,80,0.9))'
-              : 'linear-gradient(135deg, #9a6210, #c88020)'),
-          color: loading ? (isDark ? 'rgba(212,168,67,0.4)' : 'rgba(120,80,10,0.4)') : (isDark ? '#08080a' : '#fff8e8'),
-          boxShadow: loading ? 'none' : (isDark ? '0 4px 20px rgba(212,168,67,0.2)' : '0 4px 16px rgba(140,100,20,0.25)'),
-          transition: 'all 0.2s',
-        }}
-      >
-        {loading ? (
-          <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-            <motion.span
-              animate={{ rotate: 360 }}
-              transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}
-              style={{ display: 'inline-block', width: '12px', height: '12px', border: '2px solid currentColor', borderTopColor: 'transparent', borderRadius: '50%' }}
-            />
-            紫微起盘中…
-          </span>
-        ) : '立即起盘 · 解命运密码'}
-      </motion.button>}
+      {/* 提交按鈕 */}
+      {!hideSubmit && (
+        <motion.button
+          type="submit"
+          disabled={loading}
+          whileHover={loading ? {} : { scale: 1.01 }}
+          whileTap={loading ? {} : { scale: 0.98 }}
+          style={{
+            width: '100%',
+            padding: '13px 16px',
+            borderRadius: '14px',
+            fontSize: '13px',
+            fontWeight: 600,
+            letterSpacing: isTh ? '0.04em' : '0.15em',
+            border: 'none',
+            cursor: loading ? 'not-allowed' : 'pointer',
+            background: loading
+              ? isDark
+                ? 'rgba(212,168,67,0.15)'
+                : 'rgba(180,120,20,0.15)'
+              : isDark
+                ? 'linear-gradient(135deg, rgba(180,130,40,0.95), rgba(240,200,80,0.95))'
+                : 'linear-gradient(135deg, #9a6210, #c88020)',
+            color: loading ? (isDark ? 'rgba(212,168,67,0.4)' : 'rgba(120,80,10,0.4)') : isDark ? '#08080a' : '#fff8e8',
+            boxShadow: loading ? 'none' : isDark ? '0 4px 20px rgba(212,168,67,0.2)' : '0 4px 16px rgba(140,100,20,0.25)',
+            transition: 'all 0.2s',
+          }}
+        >
+          {loading ? (
+            <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+              <motion.span
+                animate={{ rotate: 360 }}
+                transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}
+                style={{
+                  display: 'inline-block',
+                  width: '12px',
+                  height: '12px',
+                  border: '2px solid currentColor',
+                  borderTopColor: 'transparent',
+                  borderRadius: '50%',
+                }}
+              />
+              {isTh ? 'กำลังคำนวณผังดวง 8 โมดูล…' : '正在演算八大模組命盤…'}
+            </span>
+          ) : isTh ? (
+            'ผูกดวงทันที · คำนวณเหตุและผล'
+          ) : (
+            '立即起盤 · 展開因果命盤'
+          )}
+        </motion.button>
+      )}
     </motion.form>
   );
 }

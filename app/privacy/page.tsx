@@ -1,71 +1,61 @@
-export const metadata = { title: '隐私政策 · 紫微命盘', description: '紫微命盘隐私政策' };
+'use client';
+
+import BilingualPageBar from '@/components/BilingualPageBar';
+import { useLanguage } from '@/components/LanguageProvider';
 
 export default function PrivacyPage() {
+  const { lang } = useLanguage();
+  const isTh = lang === 'th';
+
   return (
-    <>
-      <header style={{ position: 'sticky', top: 0, zIndex: 50, background: 'var(--bg-0)', borderBottom: '1px solid var(--bdr)', padding: '14px 24px', display: 'flex', alignItems: 'center', gap: '16px' }}>
-        <a href="/" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--tx-3)', textDecoration: 'none' }}>
-          <span style={{ fontSize: '16px' }}>‹</span>
-          <span>返回首页</span>
-        </a>
-        <div style={{ width: '1px', height: '20px', background: 'var(--bdr-med)' }} />
-        <span style={{ fontSize: '12px', color: 'var(--ac)', letterSpacing: '0.2em' }}>紫微命盘</span>
-      </header>
-      <main style={{ maxWidth: 800, margin: '0 auto', padding: '60px 24px 80px', color: 'var(--tx-1)', lineHeight: 1.8 }}>
-        <h1 style={{ fontSize: 28, fontWeight: 600, marginBottom: 8 }}>隐私政策</h1>
-        <p style={{ fontSize: 12, color: 'var(--tx-3)', marginBottom: 32 }}>最后更新：2026年4月</p>
-
-      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>1. 我们收集的信息</h2>
-      <p>为提供紫微命盘排盘与解读服务，我们可能收集以下信息：</p>
-      <ul style={{ paddingLeft: 24 }}>
-        <li><strong>命盘必要信息</strong>：姓名（选填）、出生公历年月日、出生时辰、性别、出生地经度</li>
-        <li><strong>账号信息（注册后）</strong>：手机号（用于短信验证与会员服务）</li>
-        <li><strong>交互信息</strong>：你在站内的点击、浏览、命盘历史记录</li>
-        <li><strong>反馈信息</strong>：你对解读内容的"准 / 不准"打分与文字反馈</li>
-        <li><strong>支付信息</strong>：购买会员或单项服务时通过第三方支付（支付宝 / 微信支付）处理，本平台不存储完整卡号或密码</li>
-      </ul>
-
-      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>2. 我们如何使用信息</h2>
-      <ul style={{ paddingLeft: 24 }}>
-        <li>命盘信息仅用于本次解读与你账号下的历史命盘记录</li>
-        <li>手机号用于注册、登录、订单通知</li>
-        <li>反馈信息用于持续改进命理内容质量（脱敏后聚合分析）</li>
-        <li>聚合数据可能用于行业研究与平台优化</li>
-      </ul>
-
-      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>3. 信息共享与第三方</h2>
-      <p>除以下情形外，我们不会向第三方共享你的个人信息：</p>
-      <ul style={{ paddingLeft: 24 }}>
-        <li>支付服务商（支付宝 / 微信支付）：处理订单结算</li>
-        <li>短信服务商（如阿里云短信）：发送验证码</li>
-        <li>云服务商（如 Vercel / Cloudflare / 阿里云）：技术承载</li>
-        <li>AI 解读服务（如 Anthropic Claude）：处理你的"自由追问"对话（已做匿名化）</li>
-        <li>司法机关或政府部门基于法律法规的合法要求</li>
-      </ul>
-
-      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>4. 信息安全</h2>
-      <p>我们采取业界常见的技术与管理手段保护你的信息（HTTPS 传输加密、数据库加密存储、访问权限控制等）。但请注意，互联网传输无法保证 100% 安全。</p>
-
-      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>5. 你的权利</h2>
-      <ul style={{ paddingLeft: 24 }}>
-        <li><strong>查询</strong>：可通过账号中心查看你的所有历史命盘与订单</li>
-        <li><strong>删除</strong>：联系客服删除账号下指定命盘 / 注销账号</li>
-        <li><strong>导出</strong>：可申请导出你的全部个人数据</li>
-      </ul>
-
-      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>6. Cookie 与本地存储</h2>
-      <p>本站使用 cookie / localStorage 用于：保存你的暗黑/亮色主题偏好、最近的命盘历史、会员登录状态。你可在浏览器设置中关闭，但部分功能可能受影响。</p>
-
-      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>7. 未成年人</h2>
-      <p>本平台命理内容面向 18 岁以上成年用户。未成年人请在监护人同意下使用，并不得将解读用于重大人生决策。</p>
-
-      <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>8. 政策变更</h2>
-      <p>本政策可能不定期更新。重大变更将以显著方式通知。继续使用即表示同意更新后的版本。</p>
-
-        <p style={{ marginTop: 48, fontSize: 12, color: 'var(--tx-3)' }}>
-          <a href="/terms" style={{ color: 'var(--ac)' }}>服务条款</a> · <a href="/" style={{ color: 'var(--ac)' }}>返回首页</a>
+    <div style={{ minHeight: '100dvh', background: 'var(--bg-0)' }}>
+      <BilingualPageBar
+        titleZh="隱私政策 · 本機優先"
+        titleTh="นโยบายความเป็นส่วนตัว · Local First"
+        rightHref="/terms"
+        rightLabelZh="服務條款 →"
+        rightLabelTh="ข้อกำหนดการใช้งาน →"
+      />
+      <main className="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-14 leading-relaxed" style={{ color: 'var(--tx-1)' }}>
+        <h1 className="text-2xl sm:text-3xl font-bold mb-2">
+          {isTh ? 'นโยบายความเป็นส่วนตัว (เก็บข้อมูลบนเครื่องของคุณเท่านั้น)' : '隱私政策（純本機儲存・不建置雲端用戶庫）'}
+        </h1>
+        <p className="text-xs mb-8" style={{ color: 'var(--tx-3)' }}>
+          {isTh ? 'อัปเดตล่าสุด: 2026 · ออกแบบโดย Jack Yang' : '最後更新：2026 年 · 設計者：Jack Yang'}
         </p>
+
+        {isTh ? (
+          <div className="space-y-6 text-sm">
+            <section>
+              <h2 className="text-base font-bold mb-2" style={{ color: 'var(--ac)' }}>1. ข้อมูลทั้งหมดเก็บอยู่ในอุปกรณ์ของคุณ</h2>
+              <p>
+                วันเดือนปีเกิด ผังดวง ประวัติการสนทนา การตั้งค่าภาษา ธีมสี และ DeepInfra API Token ของคุณจะถูกบันทึกไว้เฉพาะใน <strong>localStorage / IndexedDB ของเบราว์เซอร์บนเครื่องคุณเองเท่านั้น</strong> ระบบไม่มีฐานข้อมูลกลางสำหรับเก็บข้อมูลส่วนตัว ไม่มีระบบสมาชิก และไม่มีการเก็บข้อมูลการชำระเงิน
+              </p>
+            </section>
+            <section>
+              <h2 className="text-base font-bold mb-2" style={{ color: 'var(--ac)' }}>2. การส่งข้อมูลเมื่อเรียกใช้ AI</h2>
+              <p>
+                เมื่อคุณกดใช้ฟังก์ชัน AI วิเคราะห์ดวง เบราว์เซอร์จะส่งเฉพาะข้อมูลผังดวงและคำถามของคุณตรงไปยังปลายทาง API ที่คุณเลือกเอง (เช่น DeepInfra) โดยใช้ Token ของคุณเอง คุณสามารถลบข้อมูลทั้งหมดหรือล้าง API Token ออกจากเครื่องได้ทุกเมื่อผ่านปุ่ม「ตั้งค่า API」หรือ「คลังดวง」
+              </p>
+            </section>
+          </div>
+        ) : (
+          <div className="space-y-6 text-sm">
+            <section>
+              <h2 className="text-base font-bold mb-2" style={{ color: 'var(--ac)' }}>1. 本機優先儲存原則</h2>
+              <p>
+                您的姓名（選填）、出生時間、個人命盤、合盤紀錄、AI 對話紀錄、語言與主題設定，以及您自行填入的 DeepInfra API Token，<strong>全部僅儲存在您自己的手機或電腦瀏覽器中（localStorage / IndexedDB）</strong>。本網站沒有雲端會員資料庫，也不會收集您的手機號碼或任何付款資訊。
+              </p>
+            </section>
+            <section>
+              <h2 className="text-base font-bold mb-2" style={{ color: 'var(--ac)' }}>2. 呼叫 AI 解讀時的資料傳輸</h2>
+              <p>
+                當您主動使用 AI 解讀或追問時，瀏覽器會使用您自備的 API Token，將該次演算後的命盤結構與提問直接送往您指定的 AI 服務商（如 DeepInfra）。您隨時可透過右上角的「API 設定」清除密鑰，或於「檔案庫」刪除任何已保存的命盤紀錄。
+              </p>
+            </section>
+          </div>
+        )}
       </main>
-    </>
+    </div>
   );
 }

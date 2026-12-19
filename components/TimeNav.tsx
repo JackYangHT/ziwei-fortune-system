@@ -2,6 +2,7 @@
 import { motion } from 'framer-motion';
 import { STEMS, SI_HUA_TABLE } from '@/lib/ziwei/constants';
 import type { ZiweiChart } from '@/lib/ziwei/types';
+import { useLanguage } from '@/components/LanguageProvider';
 
 export type TimeView = 'mingpan' | 'daxian' | 'liunian';
 
@@ -44,6 +45,8 @@ export default function TimeNav({
   onViewChange,
   onYearChange,
 }: TimeNavProps) {
+  const { lang } = useLanguage();
+  const isTh = lang === 'th';
   const currentDx = chart.daXians[chart.currentDaXianIndex];
 
   // 计算当前叠加四化信息
@@ -85,7 +88,7 @@ export default function TimeNav({
           active={view === 'mingpan'}
           onClick={() => onViewChange('mingpan')}
         >
-          本命
+          {isTh ? 'พื้นดวง (本命)' : '本命'}
         </TabButton>
 
         {/* 大限 */}
@@ -93,7 +96,13 @@ export default function TimeNav({
           active={view === 'daxian'}
           onClick={() => onViewChange('daxian')}
         >
-          {currentDx ? `大限 ${currentDx.startAge}–${currentDx.endAge}` : '大限'}
+          {currentDx
+            ? isTh
+              ? `รอบ 10 ปี ${currentDx.startAge}–${currentDx.endAge}`
+              : `大限 ${currentDx.startAge}–${currentDx.endAge}`
+            : isTh
+              ? 'รอบ 10 ปี (大限)'
+              : '大限'}
         </TabButton>
 
         {/* 流年 — 含年份切换 */}
@@ -110,10 +119,10 @@ export default function TimeNav({
         >
           <button
             onClick={() => onViewChange('liunian')}
-            className="text-[10px] font-medium flex-1 text-center"
+            className="text-[10px] font-medium flex-1 text-center cursor-pointer"
             style={{ color: view === 'liunian' ? 'var(--t-gold)' : 'var(--t-faint)' }}
           >
-            流年
+            {isTh ? 'ปีจร (流年)' : '流年'}
           </button>
           {/* 年份 +/- */}
           <div className="flex items-center gap-0.5">

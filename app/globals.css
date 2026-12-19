@@ -4,8 +4,8 @@
 
 /* ─── 2.0 设计系统 Token ─────────────────────────────────── */
 :root {
-  /* 字体 */
-  --font: -apple-system, 'PingFang SC', 'Helvetica Neue', 'Segoe UI', sans-serif;
+  /* 字體（繁中＋泰文＋系統無襯線） */
+  --font: -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Noto Sans TC', 'Noto Sans Thai', 'Thonburi', 'Leelawadee UI', 'Helvetica Neue', 'Segoe UI', sans-serif;
   --font-mono: 'SF Mono', 'Menlo', 'Noto Sans Mono', 'Consolas', monospace;
 
   /* 背景层级 */

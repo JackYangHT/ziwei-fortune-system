@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import type { ZiweiChart } from '@/lib/ziwei/types';
+import { useLanguage } from '@/components/LanguageProvider';
 import { computeBazi } from '@/lib/bazi/chart';
 import type { FiveElement } from '@/lib/bazi/classical-tables';
 import type {
@@ -152,6 +153,8 @@ const RULE_LEVEL_STYLE: Record<
 };
 
 function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePanelProps) {
+  const { lang } = useLanguage();
+  const isTh = lang === 'th';
   const defaultYear = referenceYear ?? new Date().getFullYear();
   const [activeTab, setActiveTab] = useState<SideTab>('bazi');
   const [daXianIndex, setDaXianIndex] = useState<number>(() =>
@@ -353,12 +356,12 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
             color: activeTab === 'bazi' ? 'var(--ac)' : 'var(--tx-2)',
           }}
         >
-          四柱八字
+          {isTh ? 'ปาจื้อ (八字)' : '四柱八字'}
         </button>
         <button
           type="button"
           onClick={() => setActiveTab('magnetic')}
-          className="py-2 px-2 rounded-lg text-[11px] font-medium transition-all"
+          className="py-2 px-2 rounded-lg text-[11px] font-medium transition-all cursor-pointer"
           style={{
             background:
               activeTab === 'magnetic' ? 'rgba(212,168,67,0.14)' : 'transparent',
@@ -369,13 +372,12 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
             color: activeTab === 'magnetic' ? 'var(--ac)' : 'var(--tx-2)',
           }}
         >
-          磁场化 ({combinedIdx >= 0 ? '+' : ''}
-          {combinedIdx})
+          {isTh ? `สนามพลัง (${combinedIdx >= 0 ? '+' : ''}${combinedIdx})` : `磁場化 (${combinedIdx >= 0 ? '+' : ''}${combinedIdx})`}
         </button>
         <button
           type="button"
           onClick={() => setActiveTab('rules')}
-          className="py-2 px-2 rounded-lg text-[11px] font-medium transition-all"
+          className="py-2 px-2 rounded-lg text-[11px] font-medium transition-all cursor-pointer"
           style={{
             background:
               activeTab === 'rules' ? 'rgba(212,168,67,0.14)' : 'transparent',
@@ -386,7 +388,7 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
             color: activeTab === 'rules' ? 'var(--ac)' : 'var(--tx-2)',
           }}
         >
-          命中规则 ({hitCount})
+          {isTh ? `กติกา (${hitCount})` : `命中規則 (${hitCount})`}
         </button>
       </div>
 
