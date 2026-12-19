@@ -1,4 +1,107 @@
-import type { FiveElement } from '@/lib/bazi/classical-tables';
+import { getNayin, type FiveElement } from '@/lib/bazi/classical-tables';
+
+const SHENG_TABLE42: Record<FiveElement, FiveElement> = {
+  木: '火', 火: '土', 土: '金', 金: '水', 水: '木',
+};
+const KE_TABLE42: Record<FiveElement, FiveElement> = {
+  木: '土', 土: '水', 水: '火', 火: '金', 金: '木',
+};
+const STEM_EL_TABLE41: Record<string, FiveElement> = {
+  甲: '木', 乙: '木', 丙: '火', 丁: '火', 戊: '土',
+  己: '土', 庚: '金', 辛: '金', 壬: '水', 癸: '水',
+};
+const BRANCH_EL_TABLE6: Record<string, FiveElement> = {
+  子: '水', 丑: '土', 寅: '木', 卯: '木', 辰: '土', 巳: '火',
+  午: '火', 未: '土', 申: '金', 酉: '金', 戌: '土', 亥: '水',
+};
+
+export type Table42RelationName = '比和' | '生入' | '生出（洩）' | '剋出（耗）' | '剋入';
+
+export interface Table42RelationResult {
+  name: Table42RelationName;
+  shortName: '比和' | '生入' | '生出' | '剋出' | '剋入';
+  imageZh: string;
+  imageTh: string;
+}
+
+/**
+ * 表 4-2：五行生剋與關係名稱（以「A 對 B」判斷）
+ */
+export function compareFiveElementTable42(a: FiveElement, b: FiveElement): Table42RelationResult {
+  if (a === b) {
+    return { name: '比和', shortName: '比和', imageZh: '同氣相助，力量集中', imageTh: 'พลังธาตุเดียวกันเสริมกัน (比和)' };
+  }
+  if (SHENG_TABLE42[b] === a) {
+    return { name: '生入', shortName: '生入', imageZh: '被滋養、被支持', imageTh: 'ได้รับการเกื้อหนุนและหล่อเลี้ยง (生入)' };
+  }
+  if (SHENG_TABLE42[a] === b) {
+    return { name: '生出（洩）', shortName: '生出', imageZh: '付出、輸出', imageTh: 'ถ่ายเทพลังและลงแรงออกไป (生出)' };
+  }
+  if (KE_TABLE42[a] === b) {
+    return { name: '剋出（耗）', shortName: '剋出', imageZh: '出力去掌控', imageTh: 'ใช้แรงควบคุมและจัดการ (剋出)' };
+  }
+  return { name: '剋入', shortName: '剋入', imageZh: '受壓、受制約', imageTh: 'ได้รับแรงกดดันหรือขอบเขตกำกับ (剋入)' };
+}
+
+export interface TriLayerPillarComparison {
+  ganZhi: string;
+  stemEl: FiveElement;
+  branchEl: FiveElement;
+  nayinName: string;
+  nayinEl: FiveElement;
+  ganToZhi: Table42RelationResult;
+  nayinToGan: Table42RelationResult;
+  nayinToZhi: Table42RelationResult;
+  compactTriple: string;
+  summaryZh: string;
+}
+
+/**
+ * 表 4-3：單柱三層五行對照（柱內三組：天干對地支本氣、納音對天干、納音對地支本氣）
+ */
+export function computeTriLayerPillarComparison(ganZhi: string): TriLayerPillarComparison | null {
+  if (!ganZhi || ganZhi.length < 2) return null;
+  const stemEl = STEM_EL_TABLE41[ganZhi[0]];
+  const branchEl = BRANCH_EL_TABLE6[ganZhi[1]];
+  const ny = getNayin(ganZhi);
+  if (!stemEl || !branchEl || !ny) return null;
+
+  const ganToZhi = compareFiveElementTable42(stemEl, branchEl);
+  const nayinToGan = compareFiveElementTable42(ny.el, stemEl);
+  const nayinToZhi = compareFiveElementTable42(ny.el, branchEl);
+
+  return {
+    ganZhi,
+    stemEl,
+    branchEl,
+    nayinName: ny.name,
+    nayinEl: ny.el,
+    ganToZhi,
+    nayinToGan,
+    nayinToZhi,
+    compactTriple: `${ganToZhi.shortName}・${nayinToGan.shortName}・${nayinToZhi.shortName}`,
+    summaryZh: `${ganZhi}（干${stemEl}/支${branchEl}/納${ny.name}${ny.el}）｜干對支:${ganToZhi.name}｜納對干:${nayinToGan.name}｜納對支:${nayinToZhi.name}`,
+  };
+}
+
+/**
+ * 表 4-3 柱間對照：A 柱納音 對 B 柱納音（例如：年柱納音對日柱納音；流年納音對本命年/日柱納音）
+ */
+export function computeInterPillarNayinComparison(
+  labelA: string,
+  gzA: string,
+  labelB: string,
+  gzB: string,
+): { relation: Table42RelationResult; summaryZh: string } | null {
+  const nyA = getNayin(gzA);
+  const nyB = getNayin(gzB);
+  if (!nyA || !nyB) return null;
+  const relation = compareFiveElementTable42(nyA.el, nyB.el);
+  return {
+    relation,
+    summaryZh: `${labelA}${nyA.name}(${nyA.el}) 對 ${labelB}${nyB.name}(${nyB.el})：${relation.name}（${relation.imageZh}）`,
+  };
+}
 
 export interface EarthRemedySpec {
   element: FiveElement;
@@ -269,5 +372,5 @@ export function computeEarthHumanRemedies(params: {
 export const V4_TRANSLATION_GUIDE_PROMPT = `## 古今轉譯三步驟與示範原則（對齊《03_轉譯範例庫 v4》）
 - 三步驟：① 找能量本質 → ② 找現代出口 → ③ 在此人的命盤與現實條件下判斷是資源還是阻礙（轉譯不是把凶全說成吉，壓力依然是壓力，差別在現代有正當出口可承接；範例庫未收錄之項目套三步驟並標註「轉譯推論」）。
 - 示範對照：紫微＝領導自主領域｜女命外放＝業務公關對外連結（旺家）｜桃花＝人脈與客戶緣基本功｜驛馬＝出差外派國際業務遠距｜傷官＝創意設計講師自媒體改革者｜七殺＝開創主管業務衝刺危機處理｜華蓋＝研究藝術專技獨立工作者｜偏印＝非主流領悟力（玄學心理研發）｜比劫＝合夥團隊分潤社群｜擎羊＝銳利執行力（外科精密技術）｜天機＝企劃工程師IT策略顧問｜文昌文曲＝證照寫作教育訓練｜財多身弱＝機會多但需先提升能力與團隊才接得住。
-- 納音意象示範：丙午天河水＝火極生水、盛夏午後雷陣雨，說明納音（氣象）與正五行（旺衰喜用）不同層。
+- 納音意象與表 4-3 三層五行對照示範：丙午天河水＝火極生水、盛夏午後雷陣雨；甲子柱（天干甲木／地支子水／納音海中金）柱內三組對照：天干對地支＝生入、納音對天干＝剋入（約束）、納音對地支＝生入（支持）；柱間對照（年對日、流年對本命年日）僅作氣象補充，不推翻正五行結論。
 - 天定／地可選／人可為：命好不等於躺著賺（天給條件，行動是因，結果是果又成新因）；地補查表15（顏色、五音、方位、時辰、生我者），人補查表16（行為練習），每次至少一項地補、一項人補、一件明天可主動選擇的事。`;

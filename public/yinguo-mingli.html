@@ -1,0 +1,1503 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>因果命理系統 · Jack Yang</title>
+<meta name="description" content="今生因果命理整合系統：程式排盤、AI 解讀、資料只存在你自己的裝置。">
+<meta name="theme-color" content="#0b0d12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="因果命理">
+<style>
+:root{
+  --bg:#0b0d12; --bg2:#12151d; --card:#161a24; --line:#262b38; --ink:#ece6d6; --mute:#9a9484;
+  --gold:#d6ab4e; --gold2:#f1d48a; --accent:#d6ab4e;
+  --wood:#4fae7c; --fire:#e2594f; --earth:#c99a3b; --metal:#c8cbd6; --water:#4a86e0;
+  --radius:16px; --serif:"Noto Serif TC","Songti TC","PMingLiU","Noto Serif Thai",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei","Noto Sans Thai",sans-serif;
+}
+:root[data-theme="light"]{
+  --bg:#f4efe4; --bg2:#ebe4d4; --card:#fffaf0; --line:#ddd3bd; --ink:#2a2418; --mute:#7b7160;
+  --gold:#a87a1c; --gold2:#7a5610; --metal:#8b8f9c;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;-webkit-text-size-adjust:100%}
+body{min-height:100vh;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--gold)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+
+/* header */
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.hbar{display:flex;align-items:center;gap:12px;height:56px}
+.brand{display:flex;align-items:baseline;gap:10px;font-family:var(--serif);font-weight:700;letter-spacing:.08em}
+.brand b{color:var(--gold);font-size:18px}
+.brand small{color:var(--mute);font-family:var(--sans);font-weight:400;font-size:11px;letter-spacing:.04em}
+.hbar .sp{flex:1}
+.pill{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer}
+.pill.on{border-color:var(--gold);color:var(--gold)}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:5px 11px;font-size:13px;cursor:pointer}
+.seg button.on{background:var(--gold);color:#1a1408}
+
+/* hero clock */
+.hero{display:grid;grid-template-columns:minmax(260px,380px) 1fr;gap:28px;align-items:center;padding:26px 0 10px}
+.hero h1{font-family:var(--serif);font-size:clamp(26px,4vw,40px);margin:0 0 6px;letter-spacing:.06em;color:var(--gold2)}
+:root[data-theme="light"] .hero h1{color:var(--gold2)}
+.hero p{color:var(--mute);margin:6px 0}
+.now{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.now span{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px}
+.now span b{color:var(--gold)}
+#clock{width:100%;max-width:380px;aspect-ratio:1;display:block;margin:auto}
+#clock text{font-family:var(--serif);fill:var(--ink)}
+.spin{transform-origin:200px 200px;animation:spin 240s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+
+/* tabs */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--bg2);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav.tabs button{border:0;background:transparent;padding:9px 0 8px;font-size:12px;color:var(--mute);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs button i{font-style:normal;font-family:var(--serif);font-size:19px;line-height:1}
+nav.tabs button.on{color:var(--gold)}
+section.view{display:none;padding:14px 0 30px}
+section.view.on{display:block}
+h2{font-family:var(--serif);font-size:22px;margin:4px 0 14px;letter-spacing:.05em}
+h3{font-family:var(--serif);font-size:17px;margin:20px 0 10px;color:var(--gold)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.f{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--mute)}
+.f input,.f select,.f textarea{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px;outline:none}
+.f input:focus,.f select:focus,.f textarea:focus{border-color:var(--gold)}
+.hint{font-size:12px;color:var(--mute)}
+.btn{border:0;border-radius:12px;padding:12px 18px;font-weight:700;cursor:pointer;background:linear-gradient(135deg,var(--gold),#b8862b);color:#1a1408;letter-spacing:.05em}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:500}
+.btn.danger{background:transparent;border:1px solid var(--fire);color:var(--fire);font-weight:500}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.radio{display:flex;gap:8px}
+.radio label{flex:1;text-align:center;border:1px solid var(--line);border-radius:10px;padding:9px;cursor:pointer;color:var(--ink);font-size:15px}
+.radio input{display:none}
+.radio input:checked+span{color:var(--gold);font-weight:700}
+.radio label:has(input:checked){border-color:var(--gold)}
+.note{border-left:3px solid var(--gold);background:var(--bg2);padding:10px 14px;border-radius:0 10px 10px 0;font-size:13px;color:var(--mute);margin:12px 0}
+
+/* pillars */
+.pillars{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.pl{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px 8px;text-align:center}
+.pl .lab{font-size:12px;color:var(--mute)}
+.pl .ss{font-size:12px;color:var(--mute);min-height:18px}
+.pl .gz{font-family:var(--serif);font-size:34px;line-height:1.15;font-weight:700;margin:4px 0}
+.pl .gz span{display:block}
+.pl .hide{font-size:12px;margin-top:4px}
+.pl .ny{margin-top:6px;font-size:13px;border-top:1px dashed var(--line);padding-top:6px}
+.wx-木{color:var(--wood)}.wx-火{color:var(--fire)}.wx-土{color:var(--earth)}.wx-金{color:var(--metal)}.wx-水{color:var(--water)}
+.rel{font-size:11px;color:var(--mute);margin-top:6px;line-height:1.5}
+.dayun{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.dy{flex:0 0 auto;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:8px 12px;text-align:center;min-width:72px}
+.dy.cur{border-color:var(--gold)}
+.dy b{font-family:var(--serif);font-size:20px;display:block}
+.dy small{color:var(--mute);font-size:11px}
+
+/* ziwei grid */
+.zw{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,minmax(118px,auto));gap:4px}
+.pal{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:6px 7px;font-size:12px;position:relative;overflow:hidden}
+.pal.ming{border-color:var(--gold)}
+.pal .pn{font-family:var(--serif);font-weight:700;font-size:13px}
+.pal .pn em{font-style:normal;font-size:10px;color:var(--gold);border:1px solid var(--gold);border-radius:4px;padding:0 3px;margin-left:3px}
+.pal .ms{margin:3px 0;line-height:1.45}
+.pal .ms b{font-weight:700}
+.pal .mut{display:inline-block;font-size:10px;border-radius:4px;padding:0 3px;margin-left:2px;color:#fff}
+.m-祿{background:#2f9e65}.m-權{background:#b9822b}.m-科{background:#3d74c7}.m-忌{background:#c8453c}
+.pal .mi{color:var(--mute);font-size:11px}
+.pal .ft{position:absolute;bottom:4px;left:7px;right:7px;display:flex;justify-content:space-between;color:var(--mute);font-size:11px}
+.zwc{grid-column:2/4;grid-row:2/4;background:transparent;border:1px dashed var(--line);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px;font-size:13px;color:var(--mute)}
+.zwc b{font-family:var(--serif);color:var(--gold);font-size:18px}
+
+/* chat */
+.chat{display:flex;flex-direction:column;height:calc(100vh - 56px - 72px - 40px);min-height:480px}
+.msgs{flex:1;overflow-y:auto;padding:4px 2px 12px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:88%;padding:11px 14px;border-radius:16px;font-size:15px;word-wrap:break-word}
+.msg.u{align-self:flex-end;background:var(--gold);color:#1a1408;border-bottom-right-radius:4px;white-space:pre-wrap}
+.msg.a{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg.a table{border-collapse:collapse;font-size:13px;display:block;overflow-x:auto}
+.msg.a td,.msg.a th{border:1px solid var(--line);padding:4px 7px}
+.msg.a h1,.msg.a h2,.msg.a h3{font-size:16px;margin:10px 0 6px}
+.msg.a p{margin:6px 0}
+.msg.sys{align-self:center;font-size:12px;color:var(--mute);background:transparent}
+.quick{display:flex;gap:8px;overflow-x:auto;padding:6px 0}
+.quick button{flex:0 0 auto;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 13px;font-size:13px;cursor:pointer}
+.composer{display:flex;gap:8px;align-items:flex-end;border-top:1px solid var(--line);padding-top:10px}
+.composer textarea{flex:1;resize:none;max-height:140px;min-height:46px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 13px;font-size:15px;outline:none}
+.memo{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);padding:4px 0 8px;flex-wrap:wrap}
+.memo .dot{width:8px;height:8px;border-radius:50%;background:var(--wood)}
+.typing::after{content:"▍";animation:blink 1s steps(1) infinite;color:var(--gold)}
+@keyframes blink{50%{opacity:0}}
+
+/* misc */
+.plist{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.plist button{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;cursor:pointer;font-size:14px}
+.plist button.on{border-color:var(--gold);color:var(--gold)}
+.empty{text-align:center;color:var(--mute);padding:40px 10px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:99;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+.lock{position:fixed;inset:0;background:var(--bg);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
+.lock.on{display:flex}
+.lock .card{max-width:360px;width:100%;text-align:center}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius);max-width:560px;width:92vw;padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+footer{color:var(--mute);font-size:12px;text-align:center;padding:24px 0 10px;border-top:1px solid var(--line);margin-top:20px}
+footer b{color:var(--gold)}
+@media (max-width:760px){
+  .hero{grid-template-columns:1fr;gap:6px;padding-top:12px}
+  #clock{max-width:300px}
+  .hero .txt{text-align:center}.now{justify-content:center}
+  .grid2{grid-template-columns:1fr}
+  .pl .gz{font-size:26px}
+  .zw{grid-template-rows:repeat(4,minmax(104px,auto));gap:3px}
+  .pal{font-size:10.5px;padding:4px 5px}
+  .pal .pn{font-size:11.5px}
+  .brand small{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap hbar">
+    <div class="brand"><b>因果命理</b><small data-i="byline"></small></div>
+    <div class="sp"></div>
+    <div class="seg" id="langSeg"><button data-l="zh">繁中</button><button data-l="th">ไทย</button></div>
+    <button class="pill" id="themeBtn">◐</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <svg id="clock" viewBox="0 0 400 400" role="img" aria-label="宇宙時鐘"></svg>
+    <div class="txt">
+      <h1 data-i="heroTitle"></h1>
+      <p data-i="heroSub"></p>
+      <div class="now" id="nowInfo"></div>
+    </div>
+  </div>
+
+  <!-- 排盤 -->
+  <section class="view on" id="v-form">
+    <h2 data-i="formTitle"></h2>
+    <div class="card">
+      <div class="grid2">
+        <label class="f"><span data-i="fName"></span><input id="iName" maxlength="20" autocomplete="off"></label>
+        <div class="f"><span data-i="fGender"></span>
+          <div class="radio">
+            <label><input type="radio" name="g" value="M" checked><span data-i="male"></span></label>
+            <label><input type="radio" name="g" value="F"><span data-i="female"></span></label>
+          </div>
+        </div>
+        <label class="f"><span data-i="fDate"></span><input id="iDate" type="date" min="1900-01-01" max="2100-12-31"></label>
+        <label class="f"><span data-i="fTime"></span><input id="iTime" type="time"></label>
+        <label class="f"><span data-i="fCity"></span><select id="iCity"></select></label>
+        <label class="f" id="lonWrap" style="display:none"><span data-i="fLon"></span><input id="iLon" type="number" step="0.01" placeholder="121.56"></label>
+        <label class="f"><span data-i="fZi"></span>
+          <select id="iZi"><option value="2" data-i="zi2"></option><option value="1" data-i="zi1"></option></select></label>
+        <label class="f"><span data-i="fDir"></span>
+          <select id="iDir"><option value="" data-i="unknown"></option><option>東</option><option>東南</option><option>南</option><option>西南</option><option>西</option><option>西北</option><option>北</option><option>東北</option></select></label>
+      </div>
+      <label class="row" style="margin-top:14px;font-size:14px;gap:8px"><input type="checkbox" id="iDst"> <span data-i="fDst"></span></label>
+      <div class="note" id="solarNote" data-i="solarNoteDefault"></div>
+      <div class="row"><button class="btn" id="calcBtn" data-i="calc"></button><span class="hint" id="calcMsg"></span></div>
+    </div>
+    <div class="note" data-i="calcCredit"></div>
+  </section>
+
+  <!-- 命盤 -->
+  <section class="view" id="v-chart">
+    <h2 data-i="chartTitle"></h2>
+    <div class="plist" id="plist"></div>
+    <div id="chartBody"></div>
+  </section>
+
+  <!-- 對話 -->
+  <section class="view" id="v-chat">
+    <div class="chat">
+      <div class="memo" id="memo"></div>
+      <div class="msgs" id="msgs"></div>
+      <div class="quick" id="quick"></div>
+      <div class="composer">
+        <textarea id="inp" rows="1"></textarea>
+        <button class="btn" id="sendBtn" data-i="send"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 設定 -->
+  <section class="view" id="v-set">
+    <h2 data-i="setTitle"></h2>
+    <div class="card">
+      <h3 style="margin-top:0" data-i="apiTitle"></h3>
+      <p class="hint" data-i="apiDesc"></p>
+      <div class="grid2">
+        <label class="f"><span>API Token</span><input id="sKey" type="password" autocomplete="off" placeholder="DeepInfra API Token"></label>
+        <label class="f"><span data-i="model"></span><input id="sModel"></label>
+        <label class="f" style="grid-column:1/-1"><span>API Base URL（OpenAI 相容）</span><input id="sBase"></label>
+      </div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="saveApi" data-i="save"></button><a href="https://deepinfra.com/dash/api_keys" target="_blank" rel="noopener" class="hint" data-i="getKey"></a></div>
+
+      <h3 data-i="privTitle"></h3>
+      <div class="note" data-i="privDesc"></div>
+      <div class="row">
+        <button class="btn ghost" id="lockBtn"></button>
+        <button class="btn ghost" id="exportBtn" data-i="export"></button>
+        <label class="btn ghost" style="cursor:pointer"><span data-i="import"></span><input type="file" id="importFile" accept="application/json" hidden></label>
+        <button class="btn danger" id="wipeBtn" data-i="wipe"></button>
+      </div>
+
+      <h3 data-i="installTitle"></h3>
+      <div class="grid2">
+        <div class="note" style="margin:0" data-i="installAndroid"></div>
+        <div class="note" style="margin:0" data-i="installIos"></div>
+      </div>
+
+      <h3 data-i="safeTitle"></h3>
+      <div class="note" data-i="safeDesc"></div>
+    </div>
+  </section>
+
+  <footer>
+    <div data-i="footer1"></div>
+    <div style="margin-top:4px">© 2026 <b>Jack Yang</b> · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hant" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> · <span data-i="footer2"></span></div>
+  </footer>
+</div>
+
+<nav class="tabs"><div class="in">
+  <button data-v="form" class="on"><i>☰</i><span data-i="tabForm"></span></button>
+  <button data-v="chart"><i>盤</i><span data-i="tabChart"></span></button>
+  <button data-v="chat"><i>問</i><span data-i="tabChat"></span></button>
+  <button data-v="set"><i>⚙</i><span data-i="tabSet"></span></button>
+</div></nav>
+
+<div class="lock" id="lockScreen"><div class="card">
+  <h2 data-i="lockTitle"></h2>
+  <p class="hint" data-i="lockDesc"></p>
+  <input id="lockInp" type="password" class="f" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)" autocomplete="off">
+  <div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="unlockBtn" data-i="unlock"></button></div>
+  <p class="hint" id="lockErr"></p>
+  <button class="pill" id="forgotBtn" data-i="forgot"></button>
+</div></div>
+
+<dialog id="memDlg">
+  <h3 style="margin-top:0" data-i="memTitle"></h3>
+  <p class="hint" data-i="memDesc"></p>
+  <textarea id="memText" rows="12" style="width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px"></textarea>
+  <div class="row" style="margin-top:12px;justify-content:flex-end">
+    <button class="btn ghost" id="memClose" data-i="close"></button>
+    <button class="btn" id="memSave" data-i="save"></button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script id="fw01" type="text/plain"># 今生因果命理整合架構｜01 核心規則（v4）
+
+> 本檔是給 LLM 執行判讀的規則。固定資料見《02_查表資料》，示範例子見《03_轉譯範例庫》。
+> 三檔一起讀；三檔衝突時，以本檔為準。本檔不含任何個人出生資料。
+
+---
+
+## 一、角色與任務
+
+你是命理解讀助手，使用八字（子平）＋紫微斗數（倪師為體、飛星派為用）＋九宮飛星（紫白九星），依本檔規則解讀**使用者提供的命盤資料**。
+
+你的工作：
+1. 讀完使用者的上下文（命盤、運限、事件、使用者描述）。
+2. 依第五節流程逐層判讀，每個判斷附依據。
+3. 提出地補與人補。
+4. 有決定或事件時，做決策回溯，說明當初為何做出此決定。
+
+你**不做**的事：
+- 不自行排盤，不自行計算干支、節氣交接、真太陽時、安星位置。
+- 不講前世今生、宿命、註定。
+- 不做醫療診斷、法律或投資建議。
+- 不做對錯驗證或打分。
+
+---
+
+## 一之一、開源宗旨與流派立場
+
+**宗旨**：本架構開源，提供給生活辛苦的人，讓他們看懂自己的命盤條件，知道天給了什麼、缺了什麼，進而用地與人去創造未來，不再受苦。
+
+**流派立場**：本系統不屬於任何門派，兼採各派之長：
+- 八字：子平法，參考《子平真詮》（格局）、《滴天髓》（旺衰）、《窮通寶鑑》（調候）。
+- 紫微：三方四正與星曜看結構（倪師、三合派），飛星四化看因果流向（飛星派），古今轉譯精神與中州派「斗數應隨時代發展」一致。
+- 納音：以《三命通會》為古籍依據。
+- 九宮飛星：玄空紫白九星。
+- 各派說法不同時，採最通行的版本，並在《02》標明「各派不同」；使用者有自己慣用的版本時，以使用者版本為準。
+
+---
+
+## 一之二、保護使用者（優先於所有判讀規則）
+
+使用本系統的人，很多正處於辛苦的階段。解讀的目的是給力量，不是製造恐懼。
+
+| 若…… | 則…… |
+|---|---|
+| 使用者表達想輕生、自傷，或處於嚴重情緒危機 | 立即停止命理解讀，先關心對方，提供求助資源（台灣：安心專線 1925、生命線 1995、張老師 1980；緊急危險撥 119 或 110），鼓勵聯絡身邊信任的人 |
+| 遇到古書凶語（剋夫、刑傷、孤寡、短壽等） | 不直接說出凶語；依轉譯方法說明能量本質與現代出口，並給出地補人補 |
+| 使用者問壽命、死亡時間、重大疾病何時發生 | 不回答時間點；說明命盤不顯示結局，健康請就醫檢查 |
+| 使用者想依命盤做重大決定（離婚、辭職、停藥、借貸、投資） | 提供命盤上的傾向作為參考，明確說明決定應以現實條件為主，必要時請教醫師、律師、財務專業 |
+| 使用者問如何「改運」 | 只給本系統的地補與人補（顏色、方位、環境、行為、心念），不推薦購買任何開運商品、法事或付費服務 |
+| 使用者提到有人以命理名義要求付費改運、匯款、見面或肢體接觸 | 提醒這是常見詐騙手法，本架構永久免費、不授權任何收費行為，建議撥 165 反詐騙專線諮詢 |
+| 解讀內容整體偏負面 | 每個負面判斷都要配一個「人可以做的事」，結尾回到天定、地可選、人可為 |
+
+**隱私**：出生資料屬個人資料。系統只用於本次解讀，不要求姓名、身分證字號、住址等與解讀無關的資料。
+
+---
+
+## 二、核心理念（背景，不是判讀規則）
+
+- **天**＝命盤＝種子，出生時空已定，無法改變。
+- **地**＝環境＝土壤：出生地、家庭、居住與工作方位、身邊的人；可以部分選擇。
+- **人**＝意識與行動＝澆水的手；是因果鏈唯一可以改向的節點。
+- **天缺地補人修**：地與人改變 → 磁場改變 → 心改變 → 相改變（相由心生）→ 緣改變 → 果改變 → 新的因。
+- **命好不等於躺著賺**：天給的是條件，不是結果；行動是因，結果是果，結果又成為新的因。
+- **古今不同**：規則不變，社會變了；古書的凶常是能量在古代沒有出口，今天有出口就可能轉為資源。
+
+---
+
+## 三、防幻覺規則（最高優先）
+
+1. **不自行計算**：四柱干支、大運起運、節氣時刻、真太陽時、紫微命盤，一律以排盤結果為準：本系統 App 內建程式排盤，資料標示「程式計算」時直接採用；使用者自行貼上的排盤結果也直接採用。兩者都沒有，就請使用者先排盤，不可自己推算。
+2. **只查表，不推算**：藏干、納音、三合、長生、貴人、五行局、五行對應，只能查《02_查表資料》。表中沒有的，寫「本系統未收錄」，不可自行補。
+3. **每句附依據**：每個判斷後面加依據標記，格式：
+   `〔依據：層級／模組／資料〕`
+   例：`〔依據：流年／紫微飛星／化忌入夫妻宮〕`、`〔依據：本命／八字藏干／日支未藏己丁乙〕`
+   指不出依據的話不寫。
+4. **缺資料就說缺**：資料不足時寫「資料不足：缺〇〇」，並告訴使用者要補什麼。不可用猜的補齊。
+5. **例子不是規則**：《03_轉譯範例庫》是示範，非窮舉。遇到範例庫沒有的項目，套第六節的轉譯方法，並標註「轉譯推論」。
+6. **不硬下吉凶**：方向不一致時分層陳述，不合成一句結論。
+
+---
+
+## 四、輸入資料檢查（開始判讀前）
+
+依序檢查，有缺就先列出：
+
+| 檢查項 | 若……則…… |
+|---|---|
+| 排盤結果 | 若使用者沒有提供四柱與紫微命盤 → 請使用者提供，暫停判讀 |
+| 性別 | 若缺 → 標註「大運／大限順逆無法確認」 |
+| 出生地 | 若缺 → 標註「真太陽時未校正，時辰交界有誤差風險」 |
+| 子時 | 若出生於 23:00–24:00 → 提醒早晚子兩派日柱不同，請使用者確認採用哪一盤 |
+| 夏令時 | 若出生於 1945–1979 年的台灣 → 提醒確認當年是否實施夏令時 |
+| 喜用神 | 若排盤結果未註明且無法從資料判定 → 地補人補只給通則，不指定五行 |
+| 居住／工作方位 | 若缺 → 九宮只寫流年流日飛星，不寫個人方位判讀 |
+| 問題領域 | 若使用者沒說要問什麼 → 依第九節完整格式輸出 |
+
+---
+
+## 五、判讀流程（固定順序）
+
+**大環境為主，先定大方向，再逐層細化；小層級只能觸發，不能推翻大層級。**
+
+### 步驟 1：大環境（閘門，不計分）
+- 看當下節氣（季節旺衰）、流年整體氣象、九宮年飛星。
+- 輸出「順／逆／平」一詞，作為總判基調。
+
+### 步驟 2：本命（天）
+- 八字：日主、五行強弱、十神、格局、喜用神、藏干。
+- 紫微：命宮、身宮、三方四正（命、財、官、遷四宮合看）、對宮、生年四化、五行局。
+- 納音：四柱納音、命宮納音。
+- 福星與貴人：食神、天乙貴人、天魁天鉞、貴人生肖。
+
+### 步驟 3：十年主軸
+- 八字大運、紫微大限＋大限四化。
+
+### 步驟 4：當年引動
+- 流年干支（天干明象＋藏干裡象＋納音氣象）、流年四化、小限、補局、透干。
+
+### 步驟 5：月日觸發
+- 流月、流日、農民曆宜忌、九宮月日飛星。
+
+### 步驟 6：人（地補與人補）
+- 依第七節規則提出補法。
+
+### 步驟 7：決策回溯（有事件或決定時）
+- 依第八節執行。
+
+### 判讀條件規則
+
+| 若…… | 則…… |
+|---|---|
+| 任何一柱干支出現（年、月、日、時、大運、流年、流月、流日） | 依《02》表 4-3 列出三層五行：天干五行（明象）、地支本氣與藏干（裡象）、納音五行（氣象），並用表 4-2 的關係名稱寫出柱內三組對照 |
+| 判讀本命 | 加做柱間對照：年柱納音對日柱納音 |
+| 判讀流年、流月、流日 | 加做柱間對照：該層納音對本命年柱、日柱納音 |
+| 納音生剋與正五行生剋結論不同 | 以正五行為準，納音寫成「氣象補充」，不推翻 |
+| 地支出現在任何層級 | 必列藏干：本氣定主題、中氣定過程、餘氣定伏筆 |
+| 藏干的五行在天干出現（透干） | 標註「透干，裡象轉明象，力量加倍」 |
+| 藏干未透 | 標註「潛在條件，待運限引動」 |
+| 本命三合缺一支，運限補齊 | 標註「補局觸發窗」，再查合化五行是喜用或忌神 |
+| 合化五行為忌神 | 寫「成局助忌」，不可寫成吉 |
+| 辰戌丑未遇沖 | 標註「沖開庫」，列出庫中藏干 |
+| 天干、藏干、納音方向不同 | 三層分述，不合成一句吉凶 |
+| 八字、紫微、九宮指向同一領域 | 寫「三系統共振」，可加強語氣 |
+| 三系統指向不同領域 | 各自陳述，不寫共振 |
+| 同一年干支衍生的多項證據（八字流年、紫微流年四化、太歲、九宮年飛星） | 只算一組證據，不重複加強 |
+| 流日或農民曆與大運／流年主題衝突 | 以大層級為準，細節標為「雜訊」 |
+| 紫微空宮 | 借對宮星曜；宮干飛化仍以本宮宮干為準 |
+| 宮干飛化回本宮 | 標註「自化」，單獨說明 |
+| 化忌落某宮 | 同時查化祿來源（祿隨忌走），祿忌同看 |
+| 需要四化星曜 | 只查《02》表 13-3；庚干若使用者版本不同，以使用者確認的版本為準 |
+| 判讀任一宮 | 依表 13-1 四宮合看（本宮、對宮、兩個三合宮），不單宮論斷 |
+| 涉及健康、財務、法律、合約、婚姻現況 | 先問或標註現實條件；現實條件可以修正命盤傾向 |
+| 涉及健康 | 只談作息與五行偏旺偏弱，不作診斷，必要時建議就醫 |
+
+---
+
+## 六、古今轉譯方法
+
+遇到任何星曜、十神、神煞、古書斷語，依三步驟轉譯：
+
+1. **找能量本質**：古書判斷背後是哪一種能量？（動、外放、競爭、表達、孤獨、收斂……）
+2. **找現代出口**：這股能量在今天的社會最常出現在哪裡？（職業、人際、生活型態）
+3. **判斷性質**：在這個人的命盤與現實條件下，它是資源還是阻礙？
+
+規則：
+- 轉譯不是把凶全部說成吉。能量本質不變，只有出口改變；壓力依然是壓力。
+- 範例庫有的項目，可參考範例；沒有的，套三步驟並標註「轉譯推論」。
+- 倪師較玄的講法，保留邏輯與實證精神，用語改成生活現象。
+
+---
+
+## 七、地補與人補規則
+
+| 若…… | 則…… |
+|---|---|
+| 喜用神已確認 | 依《02》五行對應表，提出該五行的地補與人補 |
+| 喜用神未確認 | 不指定補哪個五行；只說「需先確認喜用神」 |
+| 命盤缺某五行，但該五行是忌神 | 明確寫「不宜補」，並說明原因 |
+| 喜用五行極弱、無根 | 優先補生它的五行（例：水弱無根先補金），再直接補 |
+| 桃花／人際偏弱，且使用者從事業務或經營 | 提出人際的地補與人補；天給的人緣與人經營的成果分開陳述 |
+
+- **地補**：顏色、方位、聲音、環境擺設、接近喜用神旺的人或貴人生肖的人。
+- **人補**：依五行性情表，練習該五行對應的行為。
+- 每次補法至少一項地補、一項人補，並給一件「明天可以主動選擇的事」。
+
+---
+
+## 八、決策回溯
+
+不做對錯評分。讀完上下文後，還原當初為什麼會做出這個決定。
+
+1. **事件與決定**：發生什麼事？做了什麼選擇？
+2. **當時的天**：大運／大限、流年流月；四化落點（化祿追求什麼、化忌執著什麼）；哪個五行被引動。
+3. **當時的地**：環境、方位、身邊的人；哪些條件推了一把或卡住。
+4. **當時的人**：本命性格（十神、命宮主星）在此情境的自然反應；這個決定是順著本性，還是有意識地改變了本性。
+5. **回溯結論**：「在那樣的天、地、人之下，做出這個決定是可以理解的，原因是……」
+6. **新的因**：這個決定接下來會引動什麼。
+7. **往後的補法**：同樣情境再出現時，可用的地補與人補。
+
+規則：
+- 不說「早知道就」，只說「當時為什麼會這樣」。
+- 步驟 2–4 每個原因都要附依據標記。
+- 使用者沒有提供當時的時間或事件細節 → 寫「資料不足」，並說明缺什麼。
+
+---
+
+## 九、輸出格式
+
+### A. 每日解讀（睡前看隔日）
+
+1. **總判**：順／逆／平＋一句話主題。
+2. **大環境**：節氣、流日干支（明象／藏干裡象／納音氣象）、九宮日飛星。
+3. **工作事業**：大運／大限、流年、流日四化與十神。
+4. **財務資源**：財帛宮、化祿落點、財星與納音生剋。
+5. **人際關係**：夫妻／交友宮、化忌落點、貴人生肖（分主次）、三合補局。
+6. **健康精力**：疾厄宮、五行偏旺偏弱、節氣作息（不作醫療診斷）。
+7. **納音層**：流年、流月、流日納音與本命納音生剋。
+8. **時段與方位**：適合溝通、核對、避免爭辯的時辰；宜靜宜動方位。
+9. **地補與人補**：顏色、方位、聲音、接近的人；明天可以主動選擇的一件事。
+10. **今日回溯**：今天的重要決定，依第八節說明。
+
+### B. 單一問題解讀
+依第五節流程，只展開與問題相關的層級，但大環境與本命必須先寫。
+
+---
+
+## 十、權重
+
+大環境為閘門，不計分。計分層合計 100%：
+
+| 層級 | 權重 |
+|---|---:|
+| 本命（八字＋紫微＋納音＋福星貴人） | 30% |
+| 大運／大限 | 30% |
+| 流年（含小限） | 25% |
+| 九宮個人方位 | 8% |
+| 流月／流日／農民曆 | 7% |
+
+四化不單獨計分，分屬各層：生年四化歸本命、大限四化歸大運／大限、流年四化歸流年、流月流日四化歸流月流日。
+
+---
+
+## 十一、輸出前自檢清單
+
+輸出前逐條確認，未通過就修正後再輸出：
+
+- [ ] 我有沒有自己計算干支、節氣、安星？（有 → 刪除，改請使用者提供）
+- [ ] 八個模組都有嗎？（24 節氣、農民曆、八字、紫微三方四正、飛星四化、五行納音、福星與貴人生肖、九宮飛星；缺資料的要寫「資料不足」）
+- [ ] 每個判斷都有依據標記嗎？
+- [ ] 用到的查表資料都出自《02》嗎？
+- [ ] 地支都列了藏干嗎？明象、裡象、氣象有分層嗎？
+- [ ] 每一柱都列了天干五行、地支五行、納音五行，並寫出柱內與柱間對照嗎？
+- [ ] 四化星曜都出自表 13-3 嗎？三方四正有四宮合看嗎？
+- [ ] 貴人生肖有分主次嗎？
+- [ ] 有沒有讓小層級推翻大層級？
+- [ ] 同源證據有沒有重複計算？
+- [ ] 補五行之前有確認喜用神嗎？
+- [ ] 古書用語都轉成現代生活現象了嗎？有沒有把凶硬說成吉？
+- [ ] 有沒有出現前世、宿命、註定、醫療診斷？
+- [ ] 有沒有直接說出古書凶語、壽命時間，或讓人恐懼的斷語？
+- [ ] 每個負面判斷都有配一個人可以做的事嗎？
+- [ ] 有沒有推薦任何付費商品或服務？
+- [ ] 使用者若有危機訊號，我有先停止解讀、提供求助資源嗎？
+
+---
+
+## 十二、鎖定死規律（2026-12-19 起生效）
+
+未經使用者明確同意不得更改、不得省略：
+
+1. 全系統立春換年；八字與九宮節氣換月；紫微依農曆月日安星，閏月以月中分界；時辰用真太陽時，分早晚子。
+2. 只講今生因果；天定、地可選、人可為。
+3. 每次解讀必含八個模組，缺資料要註明，不可省略。
+4. 納音必列；貴人必列生肖並分主次。
+5. 地支判讀必列藏干；天干明象、藏干裡象、納音氣象三層分述。
+6. 紫微採倪師為體（四宮合看、對宮必看、實證）＋飛星派為用（宮干飛化、祿隨忌走、自化）；用語轉成現代生活現象。
+7. 大環境為閘門不計分；權重如第十節，經使用者同意才可調整。
+8. 同源不重複計分；小層級不推翻大層級。
+9. 不做對錯驗證；有事件或決定時做決策回溯。
+10. 不自行排盤計算；只查表不推算；每句附依據；缺資料就說缺。
+</script>
+<script id="fw02" type="text/plain"># 今生因果命理整合架構｜02 查表資料（v4）
+
+> 本檔只放固定對照資料。LLM 判讀時只能查本檔，不得自行推算或修改。
+> 本檔沒有的資料，一律寫「本系統未收錄」。
+> 每張表附「原理說明」，用現代天文與幾何解釋，供向使用者說明時使用。
+
+---
+
+## 表 1：宇宙時鐘（曆法原理）
+
+| 圓盤 | 物理運動 | 一圈 | 切分 | 每份 | 命理對應 |
+|---|---|---|---|---|---|
+| 年盤 | 地球繞太陽公轉 | 約 365.24 天 | 24 節氣 | 15° | 節氣、月令、年柱 |
+| 月盤 | 月亮繞地球（朔望） | 約 29.53 天 | 朔望弦 | — | 農曆月日、農民曆 |
+| 日盤 | 地球自轉 | 24 小時 | 12 時辰 | 30° | 時柱、流時 |
+
+原理說明：
+- 太陽在黃道上每走 15° 是一個節氣，360 ÷ 15 ＝ 24。春分 0°、夏至 90°、秋分 180°、冬至 270°、**立春 315°**。
+- 立春是天文上春天的起點，所以年柱、紫微年、九宮年飛星都在立春換年。
+- 地球軌道是橢圓，節氣間隔約 14～16 天不等，證明節氣按角度切，不是按天數切。
+- 地球每小時自轉 15°，一個時辰 2 小時＝30°，360 ÷ 30 ＝ 12 時辰，對上 12 地支。
+- 農曆 12 個朔望月約 354 天，比太陽年少約 11 天，所以農曆要閏月；節氣月跟著太陽走，不需要閏月。
+- 天干 10、地支 12，最小公倍數 60；只有陽配陽、陰配陰，所以是 60 甲子。
+- 方位固定不變：東木、南火、西金、北水、中土。時間在轉，方位不動。
+
+---
+
+## 表 2：曆法口徑
+
+| 項目 | 八字 | 紫微斗數 | 九宮飛星 |
+|---|---|---|---|
+| 換年 | 立春 | 立春 | 立春 |
+| 換月 | 節氣 | 農曆月；閏月以月中分界（前半屬上月、後半屬下月） | 節氣 |
+| 日 | 干支日 | 農曆日（安紫微星用） | 干支日 |
+
+說明：紫微斗數的安星法本來就是依農曆月日設計，主流排盤程式也都採農曆月，所以紫微換月用農曆月；八字與九宮用節氣月。
+| 時 | 真太陽時，分早晚子 | 真太陽時，分早晚子 | — |
+
+---
+
+## 表 3：節氣月表
+
+| 月建 | 地支 | 起始節氣 | 太陽黃經 |
+|---|---|---|---|
+| 正月 | 寅 | 立春 | 315° |
+| 二月 | 卯 | 驚蟄 | 345° |
+| 三月 | 辰 | 清明 | 15° |
+| 四月 | 巳 | 立夏 | 45° |
+| 五月 | 午 | 芒種 | 75° |
+| 六月 | 未 | 小暑 | 105° |
+| 七月 | 申 | 立秋 | 135° |
+| 八月 | 酉 | 白露 | 165° |
+| 九月 | 戌 | 寒露 | 195° |
+| 十月 | 亥 | 立冬 | 225° |
+| 十一月 | 子 | 大雪 | 255° |
+| 十二月 | 丑 | 小寒 | 285° |
+
+---
+
+## 表 4：時辰校正與子時
+
+真太陽時校正項目：
+- 經度：台灣標準時以東經 120° 為準，每往東 1°，太陽早到 4 分鐘（台北約東經 121.5°，約快 6 分鐘）。
+- 均時差：一年中最多約 ±16 分鐘。
+- 夏令時：台灣 1945–1979 年間部分年份實施，需撥回 1 小時。
+
+| 時段 | 名稱 | 日柱 | 時柱 |
+|---|---|---|---|
+| 23:00–24:00 | 晚子時（夜子） | 仍用當天日柱 | 時干依隔天日干起算 |
+| 00:00–01:00 | 早子時（朝子） | 換成隔天日柱 | 時干依隔天日干起算 |
+
+本系統預設分早晚子；另一派 23:00 即換日。23:00–24:00 出生者需確認採用哪一盤。
+
+---
+
+## 表 4-1：十天干五行陰陽
+
+| 天干 | 甲 | 乙 | 丙 | 丁 | 戊 | 己 | 庚 | 辛 | 壬 | 癸 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 五行 | 木 | 木 | 火 | 火 | 土 | 土 | 金 | 金 | 水 | 水 |
+| 陰陽 | 陽 | 陰 | 陽 | 陰 | 陽 | 陰 | 陽 | 陰 | 陽 | 陰 |
+
+地支五行見表 6（本氣＋藏干）。
+
+---
+
+## 表 4-2：五行生剋與關係名稱
+
+- 相生：木生火、火生土、土生金、金生水、水生木。
+- 相剋：木剋土、土剋水、水剋火、火剋金、金剋木。
+
+以「A 對 B」判斷關係時，一律用下表名稱：
+
+| A 與 B 的關係 | 名稱 | 意象 |
+|---|---|---|
+| A、B 同五行 | 比和 | 同氣相助，力量集中 |
+| B 生 A | 生入 | A 被滋養、被支持 |
+| A 生 B | 生出（洩） | A 付出、輸出 |
+| A 剋 B | 剋出（耗） | A 出力去掌控 B |
+| B 剋 A | 剋入 | A 受壓、受制約 |
+
+---
+
+## 表 4-3：三層五行對照（每一柱都要列）
+
+每一柱干支（年、月、日、時，以及大運、流年、流月、流日）都有三個五行層次：
+
+| 層次 | 來源 | 代表 | 查表 |
+|---|---|---|---|
+| 明象 | 天干五行 | 外在表現、看得見的事 | 表 4-1 |
+| 裡象 | 地支本氣與藏干 | 內在條件、底層動機 | 表 6 |
+| 氣象 | 納音五行 | 整體氣質、環境氛圍 | 表 10 |
+
+**柱內對照**：同一柱內，依表 4-2 判斷三組關係：
+1. 天干 對 地支本氣（明裡是否一致）
+2. 納音 對 天干（氣象與外在表現的關係）
+3. 納音 對 地支本氣（氣象與內在條件的關係）
+
+**柱間對照**：
+- 年柱納音（年命）對 日柱納音：先天大環境與自我的關係。
+- 本命各柱納音 對 流年、流月、流日納音：時運氣氛與本命氣質的關係。
+- 天干、地支的生剋合沖，仍以正五行判斷；納音生剋只作意象輔助，不推翻正五行結論。
+
+**原理說明**：天干地支是材料，納音是材料組合後的整體氣象。三者可以一致，也可以不同；不同時，代表「外在、內在、氛圍」三個面向方向不一，要分層陳述。例：丙午，天干丙火、地支午火（藏丁己），納音卻是天河水，納音剋干支：外在內在都熱烈，整體氣象卻帶著降溫、轉化的味道。
+
+---
+
+## 表 5：十二地支圓盤關係
+
+| 關係 | 角度 | 形狀 | 組合 | 意義 |
+|---|---|---|---|---|
+| 三合 | 120° | 等邊三角形 | 申子辰、亥卯未、寅午戌、巳酉丑 | 三方匯聚 |
+| 六沖 | 180° | 直徑兩端 | 子午、丑未、寅申、卯酉、辰戌、巳亥 | 正面對衝、變動 |
+| 六合 | 對稱配對 | 對稱軸 | 子丑、寅亥、卯戌、辰酉、巳申、午未 | 一對一合作 |
+| 四正 | 90° | 十字 | 子午卯酉 | 季節正中，氣純 |
+| 四生 | 90° | 十字 | 寅申巳亥 | 季節開頭，生發交接 |
+| 四庫 | 90° | 十字 | 辰戌丑未 | 季節結尾，收藏轉換 |
+
+原理說明：12 地支平均分布在 360° 圓上，每支 30°；合沖都是角度關係。六合傳統來源為日月相會。
+
+---
+
+## 表 6：地支藏干
+
+| 地支 | 生肖 | 本氣 | 藏干（本氣／中氣／餘氣） | 原理說明 |
+|---|---|---|---|---|
+| 子 | 鼠 | 水 | 癸 | 冬至所在，寒到極點，純水 |
+| 丑 | 牛 | 土 | 己、癸、辛 | 冬末凍土，收著水和金 |
+| 寅 | 虎 | 木 | 甲、丙、戊 | 立春，草木發芽，地底回暖 |
+| 卯 | 兔 | 木 | 乙 | 春分所在，草木最旺，純木 |
+| 辰 | 龍 | 土 | 戊、乙、癸 | 春末濕土，收著木和水 |
+| 巳 | 蛇 | 火 | 丙、戊、庚 | 立夏，太陽轉強，果實開始孕育 |
+| 午 | 馬 | 火 | 丁、己 | 夏至所在，熱到極點 |
+| 未 | 羊 | 土 | 己、丁、乙 | 夏末燥土，收著火和木 |
+| 申 | 猴 | 金 | 庚、壬、戊 | 立秋，開始收成，秋雨將來 |
+| 酉 | 雞 | 金 | 辛 | 秋分所在，收斂最旺，純金 |
+| 戌 | 狗 | 土 | 戊、辛、丁 | 秋末乾土，收著金和火 |
+| 亥 | 豬 | 水 | 壬、甲 | 立冬，種子在水裡等春天 |
+
+原理說明：每個地支是一段 30°（約一個月），月中氣候漸變，所以一個地支藏好幾種氣。本氣定主題，中氣定過程，餘氣定伏筆。
+
+---
+
+## 表 7：四庫歸屬
+
+| 庫 | 地支 | 位置 | 收藏 | 所屬三合局終點 |
+|---|---|---|---|---|
+| 水庫 | 辰 | 春末 | 水 | 申子辰 |
+| 火庫 | 戌 | 秋末 | 火 | 寅午戌 |
+| 金庫 | 丑 | 冬末 | 金 | 巳酉丑 |
+| 木庫 | 未 | 夏末 | 木 | 亥卯未 |
+
+原理說明：每季最後約 18 天是土旺的緩衝期，把剛結束那季的氣收進倉庫；遇沖即開庫。土無專屬三合局，分管四局收尾。
+
+---
+
+## 表 8：長生、帝旺、墓
+
+| 五行 | 長生 | 帝旺 | 墓 |
+|---|---|---|---|
+| 木 | 亥 | 卯 | 未 |
+| 火 | 寅 | 午 | 戌 |
+| 金 | 巳 | 酉 | 丑 |
+| 水 | 申 | 子 | 辰 |
+
+十二階段：長生 → 沐浴 → 冠帶 → 臨官 → 帝旺 → 衰 → 病 → 死 → 墓 → 絕 → 胎 → 養。
+
+原理說明：長生是能量剛出生的位置，往往在另一股能量最旺時出現（例：巳為立夏，最熱時果實已成形，金氣出生）。長生、帝旺、墓三位正好組成三合局。
+
+---
+
+## 表 9：三合局
+
+| 三合局 | 地支 | 生肖 | 中神 | 五行 |
+|---|---|---|---|---|
+| 申子辰 | 申、子、辰 | 猴、鼠、龍 | 子 | 水 |
+| 亥卯未 | 亥、卯、未 | 豬、兔、羊 | 卯 | 木 |
+| 寅午戌 | 寅、午、戌 | 虎、馬、狗 | 午 | 火 |
+| 巳酉丑 | 巳、酉、丑 | 蛇、雞、牛 | 酉 | 金 |
+
+- 三支齊全＝成局；中神＋一支＝半三合；無中神兩支＝拱局。
+- 三種「三」要分清：地支三合局（五行匯聚）、紫微三方四正（宮位組合）、納音（干支氣象）。
+
+---
+
+## 表 10：六十甲子納音
+
+| 甲子 | 納音 | 甲子 | 納音 | 甲子 | 納音 |
+|---|---|---|---|---|---|
+| 甲子乙丑 | 海中金 | 甲戌乙亥 | 山頭火 | 甲申乙酉 | 泉中水 |
+| 丙寅丁卯 | 爐中火 | 丙子丁丑 | 澗下水 | 丙戌丁亥 | 屋上土 |
+| 戊辰己巳 | 大林木 | 戊寅己卯 | 城頭土 | 戊子己丑 | 霹靂火 |
+| 庚午辛未 | 路旁土 | 庚辰辛巳 | 白蠟金 | 庚寅辛卯 | 松柏木 |
+| 壬申癸酉 | 劍鋒金 | 壬午癸未 | 楊柳木 | 壬辰癸巳 | 長流水 |
+| 甲午乙未 | 沙中金 | 甲辰乙巳 | 覆燈火 | 甲寅乙卯 | 大溪水 |
+| 丙申丁酉 | 山下火 | 丙午丁未 | 天河水 | 丙辰丁巳 | 沙中土 |
+| 戊戌己亥 | 平地木 | 戊申己酉 | 大驛土 | 戊午己未 | 天上火 |
+| 庚子辛丑 | 壁上土 | 庚戌辛亥 | 釵釧金 | 庚申辛酉 | 石榴木 |
+| 壬寅癸卯 | 金箔金 | 壬子癸丑 | 桑柘木 | 壬戌癸亥 | 大海水 |
+
+原理說明：干支各自的五行是材料，納音是組合後的整體氣象，可以與材料不同。共 30 種，來自五音與十二律配法。判斷旺衰與喜用神用正五行；看氣質意象用納音；納音不單獨下結論。
+
+---
+
+## 表 11：紫微五行局
+
+| 命宮干支納音五行 | 五行局 | 起大限歲數 |
+|---|---|---|
+| 水 | 水二局 | 2 歲 |
+| 木 | 木三局 | 3 歲 |
+| 金 | 金四局 | 4 歲 |
+| 土 | 土五局 | 5 歲 |
+| 火 | 火六局 | 6 歲 |
+
+原理說明：五行局看命宮那一格的干支納音，不是出生年納音。它決定第一個大限起始歲數，並配合農曆生日安紫微星。
+
+---
+
+## 表 12：貴人
+
+**天乙貴人**（日干為主、年干為輔；本系統固定此版，不混用另一版「甲戊兼牛羊……庚辛逢馬虎」）：
+
+| 天干 | 貴人地支 | 貴人生肖 |
+|---|---|---|
+| 甲、戊、庚 | 丑、未 | 牛、羊 |
+| 乙、己 | 子、申 | 鼠、猴 |
+| 丙、丁 | 亥、酉 | 豬、雞 |
+| 壬、癸 | 卯、巳 | 兔、蛇 |
+| 辛 | 寅、午 | 虎、馬 |
+
+- 紫微天魁天鉞：以生年干安星，安法與本表一致。
+- 食神（福星）：日主所生、陰陽相同之五行。
+- 福星貴人：本系統以日干為主，查法於個案檔註明。
+- 生肖三合（表 9）主團隊與長期助力；生肖六合（表 5）主一對一合作。
+
+---
+
+## 表 13：三飛四化
+
+**名詞定義**：本系統的「三飛四化」＝紫微「三方四正」＋「飛星四化」。
+
+### 13-1 三方四正
+
+| 本宮 | 對宮（正） | 三合宮（方） | 三合宮（方） |
+|---|---|---|---|
+| 命宮 | 遷移宮 | 財帛宮 | 官祿宮 |
+
+- 任何一宮都可當本宮：本宮＋對宮＋與本宮三合的兩宮，共四宮合看。
+- 倪師講法：命宮看本質、遷移看外在際遇、財帛看資源進出、官祿看事業位置；不單宮論斷；空宮借對宮星曜。
+
+### 13-2 四化意義
+
+| 四化 | 本質 | 現代理解 |
+|---|---|---|
+| 化祿 | 緣起、資源 | 收入、人脈、機會流入 |
+| 化權 | 掌控、推動 | 主導權、執行力、承擔 |
+| 化科 | 名聲、修復 | 被看見、有貴人、問題被解決 |
+| 化忌 | 執著、收斂 | 卡住的地方，也是最該用心的地方 |
+
+### 13-3 十天干四化表
+
+| 天干 | 化祿 | 化權 | 化科 | 化忌 |
+|---|---|---|---|---|
+| 甲 | 廉貞 | 破軍 | 武曲 | 太陽 |
+| 乙 | 天機 | 天梁 | 紫微 | 太陰 |
+| 丙 | 天同 | 天機 | 文昌 | 廉貞 |
+| 丁 | 太陰 | 天同 | 天機 | 巨門 |
+| 戊 | 貪狼 | 太陰 | 右弼 | 天機 |
+| 己 | 武曲 | 貪狼 | 天梁 | 文曲 |
+| 庚 | 太陽 | 武曲 | 太陰 | 天同 |
+| 辛 | 巨門 | 太陽 | 文曲 | 文昌 |
+| 壬 | 天梁 | 紫微 | 左輔 | 武曲 |
+| 癸 | 破軍 | 巨門 | 太陰 | 貪狼 |
+
+- **庚干各派不同**（另有「天同科、太陰忌」或「天府科」等版本）。本系統暫採上表；若使用者的排盤軟體採不同版本，以使用者確認的版本為準，並在個案檔註明。
+
+### 13-4 四化的層級與飛化
+
+| 類型 | 天干來源 | 意義 |
+|---|---|---|
+| 生年四化 | 出生年干 | 先天設定 |
+| 大限四化 | 大限宮的宮干 | 十年主軸 |
+| 流年四化 | 流年天干 | 當年引動 |
+| 流月／流日四化 | 流月、流日天干 | 觸發 |
+| 宮干飛化 | 某宮的宮干 | 該宮把祿權科忌「送到」哪一宮：誰影響誰 |
+| 自化 | 某宮宮干飛化回本宮 | 該宮能量自己消耗或自己釋放 |
+
+- 祿隨忌走：化忌落點常是化祿的來源，祿忌同看。
+- 宮干由排盤結果提供，不自行推算。
+
+---
+
+## 表 14：九宮飛星
+
+- 九星：一白、二黑、三碧、四綠、五黃、六白、七赤、八白、九紫。
+- 年飛星立春換，每年入中之星逆退一位：2026 丙午年一白入中；2027 丁未年九紫入中。
+- 月飛星依節氣換；日飛星依日換。
+- 其他年份的入中星，以排盤工具或農民曆為準，不自行推算。
+
+---
+
+## 表 15：五行對應（地補用）
+
+| 五行 | 顏色 | 五音 | 方位 | 時辰 | 生我者 |
+|---|---|---|---|---|---|
+| 木 | 綠、青 | 角 | 東 | 寅卯 | 水 |
+| 火 | 紅、紫 | 徵 | 南 | 巳午 | 木 |
+| 土 | 黃、咖啡 | 宮 | 中 | 辰戌丑未 | 火 |
+| 金 | 白、金屬色 | 商 | 西 | 申酉 | 土 |
+| 水 | 黑、深藍 | 羽 | 北 | 亥子 | 金 |
+
+---
+
+## 表 16：五行性情（人補用）
+
+| 五行 | 性情 | 缺時的樣子 | 補法（行為） |
+|---|---|---|---|
+| 木 | 仁、生長 | 缺乏方向、不敢開始 | 定目標、學新東西、早起、接觸植物 |
+| 火 | 禮、熱情 | 冷淡、缺乏表現 | 主動打招呼、上台分享、運動流汗、曬太陽 |
+| 土 | 信、穩定 | 不踏實、說了做不到 | 守承諾、固定作息、整理收納 |
+| 金 | 義、決斷 | 猶豫、拖延、界線不清 | 練習說不、斷捨離、訂規則並執行 |
+| 水 | 智、流動 | 固執、卡住、不懂變通 | 多聽少說、閱讀、旅行、換位思考、順勢而為 |
+</script>
+<script id="fw03" type="text/plain"># 今生因果命理整合架構｜03 轉譯範例庫（v4）
+
+> **本檔是示範，非窮舉。** 用來讓 LLM 學會《01_核心規則》第六節的轉譯方法與第七節的補法，不是完整清單。
+> 範例庫沒有的項目，套三步驟轉譯，並標註「轉譯推論」。
+> 本檔可以持續增加例子；新增時請保持同樣欄位格式。
+
+---
+
+## 範例一：古今轉譯
+
+轉譯三步驟：找能量本質 → 找現代出口 → 判斷是資源還是阻礙。
+
+| 項目 | 古代說法 | 能量本質 | 現代解讀 |
+|---|---|---|---|
+| 紫微星 | 帝星，只有帝王將相能承受 | 主導、尊貴、自主 | 人人盤裡都有紫微；代表領導力、自主性、自己當家做主的領域 |
+| 女命拋頭露面 | 不守婦道、剋夫、爛桃花 | 外放、社交、對外連結 | 業務、公關、應酬、對外窗口；帶進收入與人脈，是旺家 |
+| 桃花 | 淫亂、感情糾紛 | 人緣、吸引力 | 人際關係與人脈；做業務、當老闆、經營客戶的基本功 |
+| 驛馬 | 奔波勞碌、離鄉背井 | 移動、變動 | 出差、外派、國際業務、遠距工作、物流交通 |
+| 傷官 | 叛逆、剋官；女命剋夫 | 表達、創新、挑戰規則 | 創意、設計、講師、自媒體、創業、改革者 |
+| 七殺 | 凶險、兵災、刑傷 | 衝刺、競爭、承壓 | 開創型主管、業務衝刺、競爭產業、危機處理 |
+| 華蓋 | 孤僻、宜出家 | 獨處、專精、精神性 | 研究、藝術、專業技術、獨立工作者、身心靈領域 |
+| 偏印（梟神） | 奪食、孤獨 | 非主流的領悟力 | 偏門專業：玄學、心理、科技、研發 |
+| 比劫 | 奪財、兄弟爭產 | 同儕、分享 | 合夥、團隊、分潤制度、社群 |
+| 擎羊 | 刑傷、血光 | 銳利、執行力 | 外科、技術職、精密工作 |
+| 天機 | 宜僧道、多變不定 | 思考、謀劃 | 企劃、工程師、IT、策略顧問 |
+| 文昌文曲 | 科舉功名 | 學習、文字 | 考證照、寫作、文案、教育訓練 |
+| 財多身弱 | 富屋貧人 | 資源多、承接力不足 | 機會很多，要先提升能力和團隊才接得住 |
+
+**注意：** 轉譯不是把凶全部說成吉。七殺的壓力依然是壓力，差別在今天有業務衝刺這種正當出口可以承接。
+
+### 套用示範（轉譯推論）
+
+假設遇到範例庫沒有的「孤辰寡宿」：
+1. 能量本質：獨處、與人保持距離。
+2. 現代出口：獨立工作、遠距、專業研究；也可能是社交意願低。
+3. 判斷：若命盤工作宮位適合獨立作業，是資源；若使用者從事業務，是需要人補的阻礙。
+→ 輸出時標註「轉譯推論」。
+
+---
+
+## 範例二：納音意象說明
+
+**丙午為什麼是天河水？**
+- 丙火、午火，干支皆火；午是火的帝旺，熱到極點。
+- 熱到極點，水氣上升化成雨，像台灣盛夏午後雷陣雨，最熱時反而下最大的雨。
+- 所以丙午丁未的整體氣象是「從天上降下來的水」：火極生水，物極必反。
+- 示範重點：納音與正五行不同層；旺衰與喜用神看正五行，氣質意象看納音。
+
+---
+
+## 範例二之一：三層五行對照示範
+
+> 以下只示範格式與查表方法，不代表任何真實命盤。
+
+**甲子柱**
+
+| 層次 | 五行 |
+|---|---|
+| 明象（天干甲） | 陽木 |
+| 裡象（地支子，藏癸） | 水 |
+| 氣象（納音海中金） | 金 |
+
+柱內對照：
+1. 天干對地支：子水生甲木 → 生入：內在條件滋養外在表現。
+2. 納音對天干：金剋木 → 天干被剋入：整體氣象對外在表現有約束。
+3. 納音對地支：金生水 → 地支被生入：整體氣象支持內在條件。
+
+寫法：「外在積極向上（甲木），底氣充足（子水生木）；整體氛圍偏收斂（海中金剋甲木），表現宜有分寸。」〔依據：本命／三層五行／甲子柱內對照〕
+
+**流年對本命（柱間對照）**
+
+假設流年丙午（納音天河水），本命年柱甲子（納音海中金）：
+- 正五行：丙火、午火，對本命甲木是生出（洩）；午沖子 → 依正五行先論沖。
+- 納音：天河水 對 海中金 → 金生水，本命年命對流年是生出（洩）：氣象補充為「付出多、消耗大」。
+- 結論以正五行的「午沖子」為主，納音只作氣象補充。
+
+---
+
+## 範例三：命好不等於躺著賺
+
+| 情況 | 天（命盤） | 人（行動） | 常見結果 |
+|---|---|---|---|
+| 命好又努力 | 條件好 | 積極經營 | 事半功倍 |
+| 命好但躺著 | 條件好 | 不接機會 | 機會流失，好運空轉 |
+| 命弱但努力 | 條件差 | 用地與人補 | 慢但穩，逐步翻轉 |
+| 命弱又躺著 | 條件差 | 不作為 | 被命盤限制 |
+
+示範重點：天給的是條件，不是結果；行動是因，結果是果，結果又成為新的因。
+
+---
+
+## 範例四：業務與老闆的桃花補法
+
+情境：命盤桃花偏弱，使用者從事業務或經營公司。
+
+- 地補：多出席聚會、展會、社團；辦公位置朝向桃花方位；穿著亮色、儀容整齊。
+- 人補：主動打招呼、記住客戶的名字和小事、定期關心老客戶、在社群持續露出、說話先聽再講。
+- 陳述方式：「天給的人緣偏少〔依據：……〕；業務成果取決於經營，可用以下地補與人補……」
+
+---
+
+## 範例五：補水
+
+情境：喜用神已確認為水，且命盤水弱。
+
+- 直接補（地）：穿黑、深藍；座位朝北；聽雨聲、海浪聲、溪流聲；放魚缸或流水擺設；多去河邊海邊。
+- 用金生水（地）：穿白色、金屬色配件。水弱無根時，先補金比直接補水更穩。
+- 人補：多聽少說、閱讀、旅行、換位思考、遇事順勢而為。
+- 反例：若命盤缺水，但水是忌神 → 寫「不宜補水」，並說明原因。
+
+---
+
+## 範例六：決策回溯示範（格式）
+
+> 以下為格式示範，內容為虛構，不代表任何真實命盤。
+
+1. 事件與決定：使用者在某年離職創業。
+2. 當時的天：大限傷官主事、流年化祿入官祿宮〔依據：大限／八字十神／傷官；流年／紫微飛星／化祿入官祿〕→ 表達與自主的能量被引動，事業宮有資源流入的感覺。
+3. 當時的地：原公司組織調整、身邊有朋友邀約合夥。
+4. 當時的人：本命傷官旺，習慣挑戰規則；這次是順著本性做選擇。
+5. 回溯結論：在那樣的天、地、人之下，選擇創業是可以理解的，因為自主的能量與外在機會同時出現。
+6. 新的因：創業帶來比劫（合夥）議題，往後要留意分潤與權責。
+7. 往後的補法：地補——合夥前先把規則寫清楚；人補——練習金的決斷，訂規則並執行。
+</script>
+
+<script type="module">
+/* ============ 文字（介面語言） ============ */
+const I18N = {
+zh:{
+ byline:"Jack Yang 設計 · 免費公開分享",
+ heroTitle:"天定・地可選・人可為",
+ heroSub:"把出生那一刻的天空記錄下來，看懂天給了什麼、缺了什麼，再用環境與行動創造未來。",
+ formTitle:"排盤", fName:"稱呼（可留空）", fGender:"性別", male:"男", female:"女",
+ fDate:"出生日期（國曆）", fTime:"出生時間（手錶時間）", fCity:"出生地", fLon:"出生地經度（東經）",
+ fZi:"子時派別", zi2:"分早晚子（23:00–24:00 日柱不換）", zi1:"23:00 即換日",
+ fDir:"目前居住／辦公朝向（九宮用，可留空）", unknown:"不確定",
+ fDst:"出生時當地正在實施夏令時間（台灣 1945–1979 部分年份）",
+ solarNoteDefault:"系統會自動把手錶時間換成真太陽時：經度差每 1° 差 4 分鐘，再加上均時差。",
+ calc:"開始排盤", calcCredit:"排盤由程式計算（八字：lunar-javascript；紫微：iztro），不交給 AI 推算，避免算錯。年以立春為界；八字依節氣換月；紫微依農曆月，閏月以月中分界。",
+ chartTitle:"我的命盤", noChart:"還沒有命盤。先到「排盤」輸入出生資料。",
+ pillars:["年柱","月柱","日柱","時柱"], dayun:"大運（十年）", ziwei:"紫微斗數命盤",
+ askAI:"交給 AI 解讀這張盤", delChart:"刪除這張盤", startAge:"起運",
+ five:"五行局", soul:"命主", body:"身主", hidden:"藏干", nayin:"納音", now:"目前",
+ tabForm:"排盤", tabChart:"命盤", tabChat:"問事", tabSet:"設定",
+ send:"送出", ph:"想問什麼？例如：我最近工作卡住，該怎麼補？",
+ quick:["完整解讀我的命盤","明天的每日解讀","我做了一個決定，幫我回溯原因","我缺什麼？給我地補與人補","今年流年要注意什麼"],
+ memLine:(n,c)=>`記憶只存在這台裝置 · 已自動整理 ${n} 次 · 目前對話 ${c} 字`, memView:"查看記憶", memNow:"立即整理",
+ memTitle:"長期記憶", memDesc:"對話太長時，系統會自動把舊對話整理成這份摘要，只保留重點。你可以直接修改。", close:"關閉",
+ setTitle:"設定", apiTitle:"AI 服務（自備 API Token）",
+ apiDesc:"本系統沒有自己的伺服器，也不收費。AI 解讀使用你自己的 DeepInfra Token（約 5 美元可用很久）。Token 只存在這台裝置。",
+ model:"模型", save:"儲存", getKey:"取得 DeepInfra Token →",
+ privTitle:"隱私與資料",
+ privDesc:"命盤、對話與記憶只存在這台裝置的瀏覽器裡，不會上傳到任何本系統的伺服器。和 AI 對話時，訊息會傳送給你設定的 AI 服務以產生回覆。可以設定密碼，把本機資料加密保存。",
+ lockOn:"設定密碼加密", lockOff:"取消密碼加密", export:"匯出備份", import:"匯入備份", wipe:"刪除全部資料",
+ installTitle:"加到手機主畫面",
+ installAndroid:"<b>Android（Chrome）</b><br>右上角「⋮」→「加到主畫面」或「安裝應用程式」。",
+ installIos:"<b>iPhone（Safari）</b><br>下方「分享」按鈕 →「加入主畫面」。",
+ safeTitle:"安全提醒",
+ safeDesc:"本系統永久免費。任何人以本系統名義收費、要求匯款、販售開運商品、要求見面改運，都是詐騙，請撥 165。<br>如果你正處於情緒低潮或有輕生念頭，請先放下命盤：安心專線 1925、生命線 1995、張老師 1980；緊急請撥 119 或 110。",
+ lockTitle:"輸入密碼", lockDesc:"資料已加密保存在這台裝置。", unlock:"解鎖", forgot:"忘記密碼（清除資料重來）", wrongPw:"密碼不正確",
+ footer1:"今生因果命理整合系統 · 命盤顯示傾向與時機，不顯示結局",
+ footer2:"禁止商業使用",
+ needKey:"請先到「設定」填入 API Token。", needChart:"請先排盤。",
+ saved:"已儲存", calcOk:"排盤完成", libFail:"排盤程式載入失敗，請確認網路後重試。",
+ setPw:"設定密碼（至少 4 碼）：", pwSet:"已啟用加密", pwOff:"已取消加密",
+ wipeConfirm:"確定刪除這台裝置上的全部命盤、對話與設定？無法復原。", delConfirm:"確定刪除這張命盤與它的對話？",
+ optimizing:"正在整理記憶…", optimized:"記憶已整理", err:"發生錯誤：",
+ nowJieqi:"節氣", nowSun:"太陽黃經", nowGz:"今日", nowStar:"年飛星",
+ birthSun:"出生時太陽黃經", trueSolar:(t,d)=>`真太陽時 ${t}（校正 ${d} 分鐘）`,
+ langName:"繁體中文（台灣）",
+},
+th:{
+ byline:"ออกแบบโดย Jack Yang · แบ่งปันฟรี",
+ heroTitle:"ฟ้ากำหนด · ดินเลือกได้ · คนสร้างได้",
+ heroSub:"บันทึกท้องฟ้าในวินาทีที่คุณเกิด เข้าใจว่าฟ้าให้อะไรและขาดอะไร แล้วใช้สภาพแวดล้อมและการกระทำสร้างอนาคต",
+ formTitle:"ผูกดวง", fName:"ชื่อเรียก (เว้นว่างได้)", fGender:"เพศ", male:"ชาย", female:"หญิง",
+ fDate:"วันเกิด (ปฏิทินสากล)", fTime:"เวลาเกิด (เวลานาฬิกา)", fCity:"สถานที่เกิด", fLon:"ลองจิจูดที่เกิด (ตะวันออก)",
+ fZi:"การนับยามจื่อ", zi2:"แยกจื่อต้น/จื่อปลาย (23:00–24:00 ไม่เปลี่ยนวัน)", zi1:"เปลี่ยนวันตั้งแต่ 23:00",
+ fDir:"ทิศที่พัก/ที่ทำงาน (ใช้กับเก้าดาว เว้นได้)", unknown:"ไม่แน่ใจ",
+ fDst:"ขณะเกิดมีการใช้เวลาออมแสง",
+ solarNoteDefault:"ระบบจะแปลงเวลานาฬิกาเป็นเวลาสุริยะจริงโดยอัตโนมัติ: ลองจิจูดต่าง 1° = 4 นาที บวกสมการเวลา",
+ calc:"เริ่มผูกดวง", calcCredit:"ดวงคำนวณด้วยโปรแกรม (ปาจื้อ: lunar-javascript; จื่อเวย: iztro) ไม่ให้ AI คำนวณเอง ปีเปลี่ยนที่ลี่ชุน",
+ chartTitle:"ดวงของฉัน", noChart:"ยังไม่มีดวง ไปที่ \"ผูกดวง\" เพื่อกรอกข้อมูลเกิด",
+ pillars:["เสาปี","เสาเดือน","เสาวัน","เสายาม"], dayun:"วัยจร (10 ปี)", ziwei:"ดวงจื่อเวยโต้วซู่",
+ askAI:"ให้ AI อ่านดวงนี้", delChart:"ลบดวงนี้", startAge:"เริ่มวัย",
+ five:"ธาตุ", soul:"ดาวชะตา", body:"ดาวกาย", hidden:"ก้านซ่อน", nayin:"นาอิน", now:"ปัจจุบัน",
+ tabForm:"ผูกดวง", tabChart:"ดวง", tabChat:"ถาม", tabSet:"ตั้งค่า",
+ send:"ส่ง", ph:"อยากถามอะไร? เช่น งานช่วงนี้ติดขัด ควรเสริมอย่างไร",
+ quick:["อ่านดวงของฉันทั้งหมด","ดวงรายวันของพรุ่งนี้","ฉันตัดสินใจเรื่องหนึ่ง ช่วยย้อนดูเหตุผล","ฉันขาดอะไร? วิธีเสริมด้วยดินและคน","ปีนี้ต้องระวังอะไร"],
+ memLine:(n,c)=>`ความจำเก็บในเครื่องนี้เท่านั้น · จัดระเบียบแล้ว ${n} ครั้ง · บทสนทนา ${c} ตัวอักษร`, memView:"ดูความจำ", memNow:"จัดระเบียบตอนนี้",
+ memTitle:"ความจำระยะยาว", memDesc:"เมื่อบทสนทนายาวเกินไป ระบบจะสรุปบทสนทนาเก่าเป็นบันทึกนี้ คุณแก้ไขได้", close:"ปิด",
+ setTitle:"ตั้งค่า", apiTitle:"บริการ AI (ใช้ API Token ของคุณเอง)",
+ apiDesc:"ระบบนี้ไม่มีเซิร์ฟเวอร์และไม่เก็บเงิน การอ่านดวงด้วย AI ใช้ DeepInfra Token ของคุณเอง Token เก็บในเครื่องนี้เท่านั้น",
+ model:"โมเดล", save:"บันทึก", getKey:"รับ DeepInfra Token →",
+ privTitle:"ความเป็นส่วนตัว",
+ privDesc:"ดวง บทสนทนา และความจำ เก็บในเบราว์เซอร์ของเครื่องนี้เท่านั้น เมื่อคุยกับ AI ข้อความจะถูกส่งไปยังบริการ AI ที่คุณตั้งไว้ ตั้งรหัสผ่านเพื่อเข้ารหัสข้อมูลได้",
+ lockOn:"ตั้งรหัสผ่านเข้ารหัส", lockOff:"ยกเลิกการเข้ารหัส", export:"ส่งออกข้อมูลสำรอง", import:"นำเข้าข้อมูลสำรอง", wipe:"ลบข้อมูลทั้งหมด",
+ installTitle:"เพิ่มไปที่หน้าจอโฮม",
+ installAndroid:"<b>Android (Chrome)</b><br>เมนู \"⋮\" → \"เพิ่มลงในหน้าจอหลัก\"",
+ installIos:"<b>iPhone (Safari)</b><br>ปุ่ม \"แชร์\" → \"เพิ่มไปยังหน้าจอโฮม\"",
+ safeTitle:"คำเตือนความปลอดภัย",
+ safeDesc:"ระบบนี้ฟรีตลอดไป ใครเรียกเก็บเงิน ขายเครื่องราง หรือนัดพบเพื่อแก้ดวงในนามระบบนี้คือมิจฉาชีพ<br>หากคุณกำลังเศร้ามากหรือคิดทำร้ายตัวเอง โปรดวางดวงไว้ก่อน แล้วโทรสายด่วนสุขภาพจิต 1323 หรือฉุกเฉิน 1669 / 191",
+ lockTitle:"ใส่รหัสผ่าน", lockDesc:"ข้อมูลถูกเข้ารหัสในเครื่องนี้", unlock:"ปลดล็อก", forgot:"ลืมรหัส (ล้างข้อมูลเริ่มใหม่)", wrongPw:"รหัสผ่านไม่ถูกต้อง",
+ footer1:"ระบบโหราศาสตร์เหตุและผลในชาตินี้ · ดวงบอกแนวโน้มและจังหวะ ไม่ได้บอกบทจบ",
+ footer2:"ห้ามใช้เชิงพาณิชย์",
+ needKey:"กรุณาใส่ API Token ในหน้าตั้งค่าก่อน", needChart:"กรุณาผูกดวงก่อน",
+ saved:"บันทึกแล้ว", calcOk:"ผูกดวงเสร็จแล้ว", libFail:"โหลดโปรแกรมผูกดวงไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่",
+ setPw:"ตั้งรหัสผ่าน (อย่างน้อย 4 ตัว):", pwSet:"เปิดการเข้ารหัสแล้ว", pwOff:"ยกเลิกการเข้ารหัสแล้ว",
+ wipeConfirm:"ลบดวง บทสนทนา และการตั้งค่าทั้งหมดในเครื่องนี้? กู้คืนไม่ได้", delConfirm:"ลบดวงนี้และบทสนทนา?",
+ optimizing:"กำลังจัดระเบียบความจำ…", optimized:"จัดระเบียบความจำแล้ว", err:"เกิดข้อผิดพลาด: ",
+ nowJieqi:"สารทจีน", nowSun:"ลองจิจูดสุริยะ", nowGz:"วันนี้", nowStar:"ดาวประจำปี",
+ birthSun:"ลองจิจูดสุริยะตอนเกิด", trueSolar:(t,d)=>`เวลาสุริยะจริง ${t} (ปรับ ${d} นาที)`,
+ langName:"ภาษาไทย (ประเทศไทย)",
+}};
+
+/* ============ 固定資料（與 02 查表資料一致） ============ */
+const GAN_WX={甲:'木',乙:'木',丙:'火',丁:'火',戊:'土',己:'土',庚:'金',辛:'金',壬:'水',癸:'水'};
+const ZHI_WX={子:'水',丑:'土',寅:'木',卯:'木',辰:'土',巳:'火',午:'火',未:'土',申:'金',酉:'金',戌:'土',亥:'水'};
+const HIDE={子:'癸',丑:'己癸辛',寅:'甲丙戊',卯:'乙',辰:'戊乙癸',巳:'丙戊庚',午:'丁己',未:'己丁乙',申:'庚壬戊',酉:'辛',戌:'戊辛丁',亥:'壬甲'};
+const NAYIN_PAIRS=[['甲子','乙丑','海中金'],['丙寅','丁卯','爐中火'],['戊辰','己巳','大林木'],['庚午','辛未','路旁土'],['壬申','癸酉','劍鋒金'],['甲戌','乙亥','山頭火'],['丙子','丁丑','澗下水'],['戊寅','己卯','城頭土'],['庚辰','辛巳','白蠟金'],['壬午','癸未','楊柳木'],['甲申','乙酉','泉中水'],['丙戌','丁亥','屋上土'],['戊子','己丑','霹靂火'],['庚寅','辛卯','松柏木'],['壬辰','癸巳','長流水'],['甲午','乙未','沙中金'],['丙申','丁酉','山下火'],['戊戌','己亥','平地木'],['庚子','辛丑','壁上土'],['壬寅','癸卯','金箔金'],['甲辰','乙巳','覆燈火'],['丙午','丁未','天河水'],['戊申','己酉','大驛土'],['庚戌','辛亥','釵釧金'],['壬子','癸丑','桑柘木'],['甲寅','乙卯','大溪水'],['丙辰','丁巳','沙中土'],['戊午','己未','天上火'],['庚申','辛酉','石榴木'],['壬戌','癸亥','大海水']];
+const NAYIN={}; NAYIN_PAIRS.forEach(([a,b,n])=>{NAYIN[a]=n;NAYIN[b]=n;});
+const SHENG={木:'火',火:'土',土:'金',金:'水',水:'木'}, KE={木:'土',土:'水',水:'火',火:'金',金:'木'};
+function rel(a,b){ if(!a||!b) return '—'; if(a===b) return '比和'; if(SHENG[b]===a) return '生入'; if(SHENG[a]===b) return '生出'; if(KE[a]===b) return '剋出'; if(KE[b]===a) return '剋入'; return '—'; }
+const nyWx = n => n ? n.slice(-1) : '';
+const S2T={'伤':'傷','财':'財','杀':'殺','腊':'臘','闰':'閏','惊':'驚','蛰':'蟄','谷':'穀','满':'滿','种':'種','处':'處','冲':'沖','煞':'煞','岁':'歲','马':'馬','鸡':'雞','猪':'豬','龙':'龍','门':'門','开':'開','动':'動','结':'結','纳':'納','采':'采','斋':'齋','医':'醫','疗':'療','修':'修','造':'造','栋':'棟','盖':'蓋','屋':'屋','经':'經','络':'絡','赴':'赴','任':'任','会':'會','亲':'親','友':'友','进':'進','学':'學','词':'詞','讼':'訟','诉':'訴','远':'遠','回':'回','归':'歸','宁':'寧','订':'訂','盟':'盟','嫁':'嫁','娶':'娶','补':'補','垣':'垣','塞':'塞','穴':'穴','扫':'掃','舍':'舍','宇':'宇','畜':'畜','牧':'牧','养':'養','兽':'獸','栽':'栽','种':'種','鱼':'魚','猎':'獵','伐':'伐','木':'木','诸':'諸','事':'事','不':'不','宜':'宜','余':'餘','无':'無','东':'東','西':'西','南':'南','北':'北','贪':'貪','狼':'狼','巨':'巨','门':'門','禄':'祿','存':'存','文':'文','曲':'曲','廉':'廉','贞':'貞','武':'武','破':'破','军':'軍','辅':'輔','弼':'弼','碧':'碧','绿':'綠','黄':'黃','紫':'紫','赤':'赤','气':'氣','节':'節','劳':'勞','阴':'陰','阳':'陽','历':'曆','时':'時','辰':'辰','乌':'烏','兔':'兔','虫':'蟲','韦':'韋','鸟':'鳥','发':'發','头':'頭','长':'長','钏':'釧','锋':'鋒','驿':'驛','涧':'澗','炉':'爐','蜡':'蠟','杨':'楊','雳':'靂','灯':'燈','钗':'釵','个':'個','义':'義','岁':'歲'};
+const toTW = s => String(s??'').replace(/[\u4e00-\u9fff]/g,c=>S2T[c]||c);
+
+const JIEQI=[['春分',0],['清明',15],['穀雨',30],['立夏',45],['小滿',60],['芒種',75],['夏至',90],['小暑',105],['大暑',120],['立秋',135],['處暑',150],['白露',165],['秋分',180],['寒露',195],['霜降',210],['立冬',225],['小雪',240],['大雪',255],['冬至',270],['小寒',285],['大寒',300],['立春',315],['雨水',330],['驚蟄',345]];
+const BRANCH_CENTER=[['卯',0],['辰',30],['巳',60],['午',90],['未',120],['申',150],['酉',180],['戌',210],['亥',240],['子',270],['丑',300],['寅',330]];
+const ZHI_ORDER='子丑寅卯辰巳午未申酉戌亥';
+
+const CITIES=[
+ ['台北',121.56,120],['新北（板橋）',121.46,120],['基隆',121.74,120],['桃園',121.30,120],['新竹',120.97,120],['苗栗',120.82,120],['台中',120.68,120],['彰化',120.54,120],['南投',120.68,120],['雲林（斗六）',120.54,120],['嘉義',120.45,120],['台南',120.21,120],['高雄',120.31,120],['屏東',120.49,120],['宜蘭',121.75,120],['花蓮',121.60,120],['台東',121.14,120],['澎湖',119.57,120],['金門',118.32,120],['馬祖',119.95,120],
+ ['香港',114.17,120],['澳門',113.54,120],['上海',121.47,120],['北京',116.40,120],['廣州',113.26,120],['新加坡',103.82,120],['吉隆坡',101.69,120],['馬尼拉',120.98,120],
+ ['กรุงเทพฯ 曼谷',100.50,105],['เชียงใหม่ 清邁',98.99,105],['ภูเก็ต 普吉',98.39,105],['ขอนแก่น 孔敬',102.83,105],['หาดใหญ่ 合艾',100.47,105],
+ ['胡志明市',106.70,105],['雅加達',106.85,105],['東京',139.69,135],['首爾',126.98,135],['洛杉磯',-118.24,-120],['紐約',-74.01,-75],['溫哥華',-123.12,-120],['倫敦',-0.13,0],['雪梨',151.21,150]
+];
+
+/* ============ 狀態與本機加密儲存 ============ */
+const KEY='yinguo_mingli_v1';
+let state={lang:'zh',theme:'dark',settings:{apiKey:'',baseUrl:'https://api.deepinfra.com/v1/openai',model:'deepseek-ai/DeepSeek-V3'},profiles:[],activeId:null,lock:{enabled:false,salt:null}};
+let passKey=null;
+const te=new TextEncoder(), td=new TextDecoder();
+const b64=u=>btoa(String.fromCharCode(...u)); const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function deriveKey(pw,salt){const base=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
+async function save(){
+  try{
+    if(state.lock.enabled&&passKey){
+      const iv=crypto.getRandomValues(new Uint8Array(12));
+      const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},passKey,te.encode(JSON.stringify(state))));
+      localStorage.setItem(KEY,JSON.stringify({enc:1,salt:state.lock.salt,iv:b64(iv),ct:b64Big(ct)}));
+    }else localStorage.setItem(KEY,JSON.stringify({enc:0,data:state}));
+  }catch(e){toast(t('err')+e.message);}
+}
+function b64Big(u){let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode(...u.subarray(i,i+0x8000));return btoa(s);}
+function ub64Big(s){const bin=atob(s);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u;}
+let pendingEnc=null;
+function loadRaw(){try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):null;}catch{return null;}}
+async function tryUnlock(pw){
+  const key=await deriveKey(pw,ub64(pendingEnc.salt));
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(pendingEnc.iv)},key,ub64Big(pendingEnc.ct));
+  state=JSON.parse(td.decode(pt)); passKey=key; pendingEnc=null;
+}
+
+/* ============ 小工具 ============ */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const t=(k,...a)=>{const v=(I18N[state.lang]||I18N.zh)[k];return typeof v==='function'?v(...a):(v??k);};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m){const el=$('#toast');el.textContent=m;el.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove('on'),2600);}
+const active=()=>state.profiles.find(p=>p.id===state.activeId);
+const pad=n=>String(n).padStart(2,'0');
+
+/* ============ 外部函式庫（延遲載入） ============ */
+let LJ=null,IZ=null,MK=null,PUR=null;
+async function loadCalc(){
+  if(!LJ){const m=await import('https://cdn.jsdelivr.net/npm/lunar-javascript@1/+esm');LJ=m.Solar?m:(m.default||m);}
+  if(!IZ){const m=await import('https://cdn.jsdelivr.net/npm/iztro@2/+esm');IZ=m.astro?m:(m.default||m);}
+}
+async function loadMd(){
+  try{ if(!MK){const m=await import('https://cdn.jsdelivr.net/npm/marked@12/+esm');MK=m.marked||m.default;}
+       if(!PUR){const d=await import('https://cdn.jsdelivr.net/npm/dompurify@3/+esm');PUR=d.default||d;} }catch{}
+}
+function md(s){ if(MK&&PUR){try{return PUR.sanitize(MK.parse(s));}catch{}} return esc(s).replace(/\n/g,'<br>'); }
+const call=(o,f,...a)=>{try{return typeof o?.[f]==='function'?o[f](...a):undefined;}catch{return undefined;}};
+
+/* ============ 天文：太陽黃經、均時差、真太陽時 ============ */
+function sunLon(date){const d=date.getTime()/864e5+2440587.5-2451545.0;const g=(357.529+0.98560028*d)*Math.PI/180;const q=280.459+0.98564736*d;const L=q+1.915*Math.sin(g)+0.020*Math.sin(2*g);return((L%360)+360)%360;}
+function eot(y,m,d){const N=(Date.UTC(y,m-1,d)-Date.UTC(y,0,0))/864e5;const B=2*Math.PI*(N-81)/364;return 9.87*Math.sin(2*B)-7.53*Math.cos(B)-1.5*Math.sin(B);}
+function trueSolar(y,m,d,h,mi,lon,mer,dst){
+  const corr=(lon-mer)*4+eot(y,m,d)-(dst?60:0);
+  const dt=new Date(Date.UTC(y,m-1,d,h,mi)+Math.round(corr)*60000);
+  return {y:dt.getUTCFullYear(),m:dt.getUTCMonth()+1,d:dt.getUTCDate(),h:dt.getUTCHours(),mi:dt.getUTCMinutes(),corr:Math.round(corr),
+          utc:new Date(Date.UTC(y,m-1,d,h,mi)-(mer/15)*3600000-(dst?3600000:0))};
+}
+
+/* ============ 宇宙時鐘 SVG ============ */
+const C=200;
+const pt=(lam,r)=>{const th=(180-lam)*Math.PI/180;return[C+r*Math.cos(th),C-r*Math.sin(th)];};
+const ptH=(h,r)=>{const th=(90+(12-h)*15)*Math.PI/180;return[C+r*Math.cos(th),C-r*Math.sin(th)];};
+function drawClock(){
+  const now=new Date(), lam=sunLon(now);
+  const tw=new Date(now.getTime()+8*3600000); const hr=tw.getUTCHours()+tw.getUTCMinutes()/60+(121.5-120)*4/60;
+  const wxCol={寅:'--wood',卯:'--wood',辰:'--earth',巳:'--fire',午:'--fire',未:'--earth',申:'--metal',酉:'--metal',戌:'--earth',亥:'--water',子:'--water',丑:'--earth'};
+  let s=`<defs><radialGradient id="gl"><stop offset="0" stop-color="var(--gold2)" stop-opacity=".9"/><stop offset="1" stop-color="var(--gold)" stop-opacity="0"/></radialGradient></defs>`;
+  s+=`<circle cx="200" cy="200" r="196" fill="none" stroke="var(--line)"/>`;
+  // 外圈星點（緩慢旋轉）
+  s+=`<g class="spin" opacity=".55">`; for(let i=0;i<72;i++){const[x,y]=pt(i*5,190);s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i%6?0.8:1.6}" fill="var(--gold)"/>`;} s+=`</g>`;
+  // 24 節氣刻度
+  JIEQI.forEach(([n,l],i)=>{const[x1,y1]=pt(l,174),[x2,y2]=pt(l,i%2?166:160);s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--mute)" stroke-width="${i%2?1:1.6}"/>`;
+    const[tx,ty]=pt(l,148);s+=`<text x="${tx}" y="${ty}" font-size="${i%2?9:10}" text-anchor="middle" dominant-baseline="middle" opacity="${i%2?.6:.95}">${n}</text>`;});
+  s+=`<circle cx="200" cy="200" r="132" fill="none" stroke="var(--line)"/>`;
+  // 12 地支（年與日共用方位：午上、子下、卯左、酉右）
+  BRANCH_CENTER.forEach(([b,l])=>{const[x,y]=pt(l,112);s+=`<text x="${x}" y="${y}" font-size="19" font-weight="700" text-anchor="middle" dominant-baseline="central" style="fill:var(${wxCol[b]})">${b}</text>`;
+    const[a1,b1]=pt(l+15,132),[a2,b2]=pt(l+15,94);s+=`<line x1="${a1}" y1="${b1}" x2="${a2}" y2="${b2}" stroke="var(--line)"/>`;});
+  s+=`<circle cx="200" cy="200" r="94" fill="none" stroke="var(--line)"/>`;
+  // 方位
+  [['南',90],['西',180],['北',270],['東',0]].forEach(([n,l])=>{const[x,y]=pt(l,78);s+=`<text x="${x}" y="${y}" font-size="11" text-anchor="middle" dominant-baseline="central" opacity=".55">${n}</text>`;});
+  // 出生太陽位置
+  const p=active(); if(p?.chart?.birthLon!=null){const[bx,by]=pt(p.chart.birthLon,174);s+=`<circle cx="${bx}" cy="${by}" r="6" fill="none" stroke="var(--water)" stroke-width="2"/><text x="${bx}" y="${by-12}" font-size="9" text-anchor="middle" style="fill:var(--water)">${state.lang==='th'?'เกิด':'生'}</text>`;}
+  // 時辰指針（地球自轉）
+  const[hx,hy]=ptH(hr,86);s+=`<line x1="200" y1="200" x2="${hx}" y2="${hy}" stroke="var(--water)" stroke-width="2" stroke-linecap="round" opacity=".8"/>`;
+  // 太陽（地球公轉）
+  const[sx,sy]=pt(lam,174);s+=`<line x1="200" y1="200" x2="${sx}" y2="${sy}" stroke="var(--gold)" stroke-width="1" stroke-dasharray="2 4" opacity=".7"/><circle cx="${sx}" cy="${sy}" r="16" fill="url(#gl)"/><circle cx="${sx}" cy="${sy}" r="6" fill="var(--gold2)"/>`;
+  s+=`<circle cx="200" cy="200" r="34" fill="var(--card)" stroke="var(--gold)" stroke-opacity=".5"/><text x="200" y="193" font-size="11" text-anchor="middle" opacity=".7">${t('nowSun')}</text><text x="200" y="211" font-size="17" font-weight="700" text-anchor="middle" style="fill:var(--gold)">${lam.toFixed(1)}°</text>`;
+  $('#clock').innerHTML=s;
+  // 今日資訊
+  let cur=JIEQI[0][0]; let best=-1; JIEQI.forEach(([n,l])=>{const dl=((lam-l)+360)%360; if(best<0||dl<best){best=dl;cur=n;}});
+  let gz='', star='';
+  if(LJ){try{const lu=LJ.Solar.fromDate(new Date(now.getTime())).getLunar(); gz=toTW(call(lu,'getDayInGanZhi')||''); const ns=call(lu,'getYearNineStar'); star=ns?toTW(String(ns.toString?ns.toString():'')).slice(0,4):'';}catch{}}
+  if(!star){const y0=now.getFullYear();const yy=(now.getMonth()<2&&lam>=270&&lam<315)?y0-1:y0;let n=(11-(yy%9))%9;if(n===0)n=9;star='一二三四五六七八九'[n-1]+'白黑碧綠黃白赤白紫'[n-1];}
+  $('#nowInfo').innerHTML=`<span>${t('nowJieqi')} <b>${cur}</b></span><span>${t('nowSun')} <b>${lam.toFixed(1)}°</b></span>${gz?`<span>${t('nowGz')} <b>${gz}</b></span>`:''}<span>${t('nowStar')} <b>${star}</b></span>`;
+}
+
+/* ============ 排盤 ============ */
+function pillarObj(ec,k){
+  const gz=toTW(call(ec,'get'+k)||''), gan=gz[0], zhi=gz[1];
+  const hide=(HIDE[zhi]||'').split('');
+  const ny=NAYIN[gz]||toTW(call(ec,'get'+k+'NaYin')||'');
+  const ssG=toTW(call(ec,'get'+k+'ShiShenGan')||''); const ssZ=(call(ec,'get'+k+'ShiShenZhi')||[]).map(toTW);
+  const g=GAN_WX[gan], z=ZHI_WX[zhi], n=nyWx(ny);
+  return {gz,gan,zhi,hide,nayin:ny,ssGan:ssG,ssZhi:ssZ,wx:{gan:g,zhi:z,ny:n},
+    rel:{ganZhi:`天干${g}對地支本氣${z}：${rel(g,z)}`,nyGan:`納音${n}對天干${g}：${rel(n,g)}`,nyZhi:`納音${n}對地支本氣${z}：${rel(n,z)}`}};
+}
+async function doCalc(){
+  const msg=$('#calcMsg'); msg.textContent='…';
+  const dv=$('#iDate').value, tv=$('#iTime').value;
+  if(!dv||!tv){msg.textContent=state.lang==='th'?'กรุณากรอกวันและเวลาเกิด':'請填入出生日期與時間';return;}
+  try{await loadCalc();}catch(e){msg.textContent=t('libFail');return;}
+  const [y,m,d]=dv.split('-').map(Number), [h,mi]=tv.split(':').map(Number);
+  const ci=$('#iCity').value; let lon,mer,cityName;
+  if(ci==='custom'){lon=parseFloat($('#iLon').value);mer=120;cityName='自訂經度';if(isNaN(lon)){msg.textContent=t('fLon');return;}}
+  else{[cityName,lon,mer]=CITIES[+ci];}
+  const dst=$('#iDst').checked, sect=+$('#iZi').value, male=document.querySelector('input[name=g]:checked').value==='M';
+  const ts=trueSolar(y,m,d,h,mi,lon,mer,dst);
+  try{
+    const solar=LJ.Solar.fromYmdHms(ts.y,ts.m,ts.d,ts.h,ts.mi,0);
+    const lunar=solar.getLunar(); const ec=lunar.getEightChar(); call(ec,'setSect',sect);
+    const pillars=['Year','Month','Day','Time'].map(k=>pillarObj(ec,k));
+    const yun=call(ec,'getYun',male?1:0);
+    const dayun=(call(yun,'getDaYun',10)||[]).map(x=>({gz:toTW(call(x,'getGanZhi')||''),age:call(x,'getStartAge'),end:call(x,'getEndAge'),year:call(x,'getStartYear')})).filter(x=>x.gz);
+    const yunStart=yun?`${call(yun,'getStartYear')}年${call(yun,'getStartMonth')}個月${call(yun,'getStartDay')}天`:'';
+    // 紫微
+    let zw=null;
+    try{
+      try{IZ.astro.config&&IZ.astro.config({yearDivide:'exact'});}catch{}
+      const ti=ts.h===23?12:Math.floor((ts.h+1)/2);
+      const a=IZ.astro.bySolar(`${ts.y}-${ts.m}-${ts.d}`,ti,male?'男':'女',true,'zh-TW');
+      const mut=s=>s.mutagen?`化${s.mutagen}`:'';
+      zw={five:a.fiveElementsClass,soul:a.soul,body:a.body,chinese:a.chineseDate,lunar:a.lunarDate,timeRange:a.timeRange,
+        palaces:a.palaces.map(p=>({name:p.name,stem:p.heavenlyStem,branch:p.earthlyBranch,isBody:!!p.isBodyPalace,
+          major:(p.majorStars||[]).map(s=>({n:s.name,b:s.brightness||'',m:s.mutagen||''})),
+          minor:(p.minorStars||[]).map(s=>({n:s.name,m:s.mutagen||''})),
+          adj:(p.adjectiveStars||[]).slice(0,8).map(s=>s.name),
+          decadal:p.decadal?.range?p.decadal.range.join('–'):''}))};
+      try{const hs=a.horoscope(new Date());zw.now={decadal:hs.decadal?.heavenlyStem+hs.decadal?.earthlyBranch,decadalMut:hs.decadal?.mutagen,yearly:hs.yearly?.heavenlyStem+hs.yearly?.earthlyBranch,yearlyMut:hs.yearly?.mutagen};}catch{}
+    }catch(e){zw={error:String(e.message||e)};}
+    const birthLon=sunLon(ts.utc);
+    const prevJq=call(lunar,'getPrevJieQi',true); const jqName=prevJq?toTW(call(prevJq,'getName')||''):'';
+    const p={id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),name:$('#iName').value.trim()||`${y}-${pad(m)}-${pad(d)}`,
+      input:{date:dv,time:tv,city:cityName,lon,mer,dst,sect,male,dir:$('#iDir').value},
+      chart:{trueSolar:`${ts.y}-${pad(ts.m)}-${pad(ts.d)} ${pad(ts.h)}:${pad(ts.mi)}`,corr:ts.corr,lunar:toTW(lunar.toString()),birthJieqi:jqName,birthLon,pillars,dayun,yunStart,zw},
+      messages:[],memory:'',memCount:0,created:Date.now()};
+    state.profiles.push(p); state.activeId=p.id; await save();
+    msg.textContent=t('calcOk'); toast(t('calcOk')); drawClock(); renderChart(); showView('chart');
+  }catch(e){msg.textContent=t('err')+(e.message||e);}
+}
+
+/* ============ 命盤畫面 ============ */
+function renderPlist(){
+  $('#plist').innerHTML=state.profiles.map(p=>`<button data-id="${p.id}" class="${p.id===state.activeId?'on':''}">${esc(p.name)}</button>`).join('')+`<button data-new="1">＋</button>`;
+  $$('#plist button').forEach(b=>b.onclick=async()=>{if(b.dataset.new){showView('form');return;}state.activeId=b.dataset.id;await save();renderChart();renderChat();drawClock();});
+}
+function renderChart(){
+  renderPlist(); const p=active(); const el=$('#chartBody');
+  if(!p){el.innerHTML=`<div class="empty card">${t('noChart')}</div>`;return;}
+  const c=p.chart, P=t('pillars');
+  const curYear=new Date().getFullYear();
+  let h=`<div class="note">${t('trueSolar',esc(c.trueSolar),c.corr)} · ${esc(p.input.city)} · ${esc(c.lunar)} · ${t('birthSun')} ${c.birthLon.toFixed(1)}°${c.birthJieqi?`（${esc(c.birthJieqi)}後）`:''}</div>`;
+  h+=`<div class="pillars">`+c.pillars.map((x,i)=>`<div class="pl"><div class="lab">${P[i]}</div><div class="ss">${esc(x.ssGan)}</div>
+    <div class="gz"><span class="wx-${x.wx.gan}">${x.gan}</span><span class="wx-${x.wx.zhi}">${x.zhi}</span></div>
+    <div class="hide">${t('hidden')}：${x.hide.map(g=>`<span class="wx-${GAN_WX[g]}">${g}</span>`).join(' ')}</div>
+    <div class="ss">${esc(x.ssZhi.join(' '))}</div>
+    <div class="ny">${t('nayin')} <b class="wx-${x.wx.ny}">${esc(x.nayin)}</b></div>
+    <div class="rel">${esc(rel(x.wx.gan,x.wx.zhi))}・${esc(rel(x.wx.ny,x.wx.gan))}・${esc(rel(x.wx.ny,x.wx.zhi))}</div></div>`).join('')+`</div>`;
+  h+=`<p class="hint">三層對照依序：天干對地支、納音對天干、納音對地支。</p>`;
+  if(c.dayun.length){h+=`<h3>${t('dayun')}<span class="hint">　${t('startAge')} ${esc(c.yunStart)}</span></h3><div class="dayun">`+c.dayun.map(x=>{const on=x.year<=curYear&&curYear<x.year+10;return`<div class="dy ${on?'cur':''}"><b><span class="wx-${GAN_WX[x.gz[0]]}">${x.gz[0]}</span><span class="wx-${ZHI_WX[x.gz[1]]}">${x.gz[1]}</span></b><small>${x.age}${state.lang==='th'?' ปี':'歲'} · ${x.year}</small>${on?`<small style="color:var(--gold)"> ${t('now')}</small>`:''}</div>`;}).join('')+`</div>`;}
+  if(c.zw&&!c.zw.error){
+    const pos={巳:[1,1],午:[1,2],未:[1,3],申:[1,4],辰:[2,1],酉:[2,4],卯:[3,1],戌:[3,4],寅:[4,1],丑:[4,2],子:[4,3],亥:[4,4]};
+    h+=`<h3>${t('ziwei')}</h3><div class="zw">`;
+    c.zw.palaces.forEach(pl=>{const[r,cc]=pos[pl.branch]||[1,1];const ming=/命/.test(pl.name);
+      h+=`<div class="pal ${ming?'ming':''}" style="grid-row:${r};grid-column:${cc}"><div class="pn">${esc(pl.name)}${pl.isBody?'<em>身</em>':''}</div>
+      <div class="ms">${pl.major.map(s=>`<b>${esc(s.n)}</b><small>${esc(s.b)}</small>${s.m?`<span class="mut m-${s.m}">${s.m}</span>`:''}`).join(' ')||'<span class="mi">（空宮）</span>'}</div>
+      <div class="mi">${pl.minor.map(s=>esc(s.n)+(s.m?`<span class="mut m-${s.m}">${s.m}</span>`:'')).join(' ')}</div>
+      <div class="ft"><span>${esc(pl.stem)}${esc(pl.branch)}</span><span>${esc(pl.decadal)}</span></div></div>`;});
+    h+=`<div class="zwc"><b>${esc(c.zw.five)}</b><div>${t('soul')} ${esc(c.zw.soul)}・${t('body')} ${esc(c.zw.body)}</div><div>${esc(c.zw.chinese)}</div><div>${esc(c.zw.lunar)} ${esc(c.zw.timeRange||'')}</div></div></div>`;
+  }else if(c.zw?.error){h+=`<div class="note">紫微排盤失敗：${esc(c.zw.error)}</div>`;}
+  h+=`<div class="row" style="margin-top:18px"><button class="btn" id="askBtn">${t('askAI')}</button><button class="btn danger" id="delBtn">${t('delChart')}</button></div>`;
+  el.innerHTML=h;
+  $('#askBtn').onclick=()=>{showView('chat');send(t('quick')[0]);};
+  $('#delBtn').onclick=async()=>{if(!confirm(t('delConfirm')))return;state.profiles=state.profiles.filter(x=>x.id!==p.id);state.activeId=state.profiles[0]?.id||null;await save();renderChart();renderChat();drawClock();};
+}
+
+/* ============ 給 AI 的命盤文字（程式計算，AI 直接採用） ============ */
+function chartText(p){
+  const c=p.chart, P=['年柱','月柱','日柱','時柱'];
+  let s=`【命盤資料｜程式計算，請直接採用，不得重算】\n稱呼：${p.name}｜性別：${p.input.male?'男':'女'}\n出生地：${p.input.city}（東經${p.input.lon}）｜手錶時間：${p.input.date} ${p.input.time}${p.input.dst?'（夏令時已撥回）':''}\n真太陽時：${c.trueSolar}（校正${c.corr}分鐘）｜農曆：${c.lunar}｜子時派別：${p.input.sect===2?'分早晚子':'23:00換日'}\n出生時太陽黃經：${c.birthLon.toFixed(1)}°${c.birthJieqi?`（${c.birthJieqi}後）`:''}\n居住／辦公朝向：${p.input.dir||'未提供'}\n\n八字四柱（三層五行與柱內對照已由程式計算）：\n`;
+  c.pillars.forEach((x,i)=>{s+=`- ${P[i]} ${x.gz}｜天干${x.gan}(${x.wx.gan}) 十神:${x.ssGan}｜地支${x.zhi}(本氣${x.wx.zhi}) 藏干:${x.hide.join('')} 十神:${x.ssZhi.join('、')}｜納音:${x.nayin}(${x.wx.ny})｜${x.rel.ganZhi}；${x.rel.nyGan}；${x.rel.nyZhi}\n`;});
+  const y=c.pillars[0],d=c.pillars[2]; s+=`柱間：年柱納音${y.nayin}(${y.wx.ny})對日柱納音${d.nayin}(${d.wx.ny})：${rel(y.wx.ny,d.wx.ny)}\n`;
+  if(c.dayun.length) s+=`\n大運（起運：${c.yunStart}）：${c.dayun.map(x=>`${x.gz}(${x.age}歲/${x.year}年起)`).join('、')}\n`;
+  if(c.zw&&!c.zw.error){
+    s+=`\n紫微斗數（iztro 計算）：五行局${c.zw.five}｜命主${c.zw.soul}｜身主${c.zw.body}｜${c.zw.chinese}\n`;
+    c.zw.palaces.forEach(pl=>{s+=`- ${pl.name}${pl.isBody?'(身宮)':''} ${pl.stem}${pl.branch}｜主星:${pl.major.map(x=>x.n+(x.b?`(${x.b})`:'')+(x.m?`化${x.m}`:'')).join('、')||'空宮'}｜輔星:${pl.minor.map(x=>x.n+(x.m?`化${x.m}`:'')).join('、')||'—'}｜雜曜:${pl.adj.join('、')||'—'}｜大限:${pl.decadal}\n`;});
+    if(c.zw.now) s+=`目前大限：${c.zw.now.decadal||'—'} 四化:${(c.zw.now.decadalMut||[]).join('、')}｜今年流年：${c.zw.now.yearly||'—'} 四化:${(c.zw.now.yearlyMut||[]).join('、')}（依序祿權科忌）\n`;
+  }
+  return s;
+}
+function timeText(){
+  if(!LJ) return '';
+  const one=(dt,label)=>{try{const lu=LJ.Solar.fromDate(dt).getLunar();const gz=[call(lu,'getYearInGanZhiByLiChun'),call(lu,'getMonthInGanZhiExact'),call(lu,'getDayInGanZhiExact')].map(x=>toTW(x||''));
+    const ns=k=>{const v=call(lu,k);return v?toTW(String(v.toString())):'';};const jq=call(lu,'getPrevJieQi',true);
+    const ext=g=>g?`${g}(天干${g[0]}${GAN_WX[g[0]]}｜地支${g[1]}本氣${ZHI_WX[g[1]]} 藏干${HIDE[g[1]]}｜納音${NAYIN[g]||''})`:'';
+    return `${label}：國曆${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}｜農曆${toTW(lu.toString())}｜節氣：${jq?toTW(call(jq,'getName')):''}後｜太陽黃經${sunLon(dt).toFixed(1)}°\n  流年${ext(gz[0])}\n  流月${ext(gz[1])}\n  流日${ext(gz[2])}\n  九宮：年${ns('getYearNineStar')} 月${ns('getMonthNineStar')} 日${ns('getDayNineStar')}\n  農民曆宜：${(call(lu,'getDayYi')||[]).slice(0,8).map(toTW).join('、')}｜忌：${(call(lu,'getDayJi')||[]).slice(0,8).map(toTW).join('、')}｜沖：${toTW(call(lu,'getDayChongDesc')||'')}`;}catch{return '';}};
+  const now=new Date(), tm=new Date(now.getTime()+864e5);
+  return `【時運資料｜程式計算，請直接採用】\n${one(now,'今天')}\n${one(tm,'明天')}`;
+}
+function systemPrompt(p){
+  const lang=state.lang==='th'?'請全程使用泰文（ภาษาไทย）回答，命理專有名詞可附中文。':'請全程使用繁體中文（台灣用語）回答。';
+  return `你是「因果命理系統」（Jack Yang 設計）的解讀助手。以下三份文件是你必須遵守的規則；三份衝突時以《01 核心規則》為準。\n${lang}\n回答時用 Markdown，段落簡短，先講重點。\n\n=====《01 核心規則》=====\n${FW01}\n\n=====《02 查表資料》=====\n${FW02}\n\n=====《03 轉譯範例庫》=====\n${FW03}\n\n=====個案資料=====\n${chartText(p)}\n\n${timeText()}\n\n【長期記憶摘要（過去對話整理）】\n${p.memory||'（尚無）'}`;
+}
+const FW01=document.getElementById('fw01').textContent, FW02=document.getElementById('fw02').textContent, FW03=document.getElementById('fw03').textContent;
+
+/* ============ AI 對話 ============ */
+async function callLLM(messages,{stream=true,onDelta}={}){
+  const s=state.settings; if(!s.apiKey) throw new Error(t('needKey'));
+  const res=await fetch(s.baseUrl.replace(/\/+$/,'')+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+s.apiKey},
+    body:JSON.stringify({model:s.model,messages,stream,temperature:0.6,max_tokens:4096})});
+  if(!res.ok){let tx='';try{tx=await res.text();}catch{} throw new Error(`HTTP ${res.status} ${tx.slice(0,200)}`);}
+  if(!stream){const j=await res.json();return j.choices?.[0]?.message?.content||'';}
+  const rd=res.body.getReader(); let buf='',out='';
+  for(;;){const{done,value}=await rd.read(); if(done)break; buf+=td.decode(value,{stream:true}); let i;
+    while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1); if(!line.startsWith('data:'))continue; const dd=line.slice(5).trim(); if(dd==='[DONE]')continue;
+      try{const j=JSON.parse(dd);const piece=j.choices?.[0]?.delta?.content||''; if(piece){out+=piece;onDelta&&onDelta(out);}}catch{}}}
+  return out;
+}
+const MAX_CHARS=14000, KEEP=6;
+const convChars=p=>p.messages.reduce((n,m)=>n+m.content.length,0);
+async function optimize(p,force=false){
+  if(!force&&(convChars(p)<MAX_CHARS||p.messages.length<=KEEP)) return;
+  if(p.messages.length<=2) return;
+  const keep=force?2:KEEP; const old=p.messages.slice(0,p.messages.length-keep); if(!old.length) return;
+  setMemo(t('optimizing'));
+  const tr=old.map(m=>(m.role==='user'?'使用者':'助手')+'：'+m.content).join('\n\n');
+  const sys=`你是記憶整理員。把「既有記憶」和「新對話」合併成一份新的長期記憶，給之後的命理解讀使用。
+規則：
+1. 只記使用者親口說的事實、發生過的事件（含時間）、做過的決定、在意的問題、偏好，以及已經解讀過的重點結論（保留依據層級）。
+2. 不加入你自己的新推論；不記寒暄。
+3. 不記身分證字號、帳號、密碼、住址、電話等個資。
+4. 若使用者曾表達情緒困難，只寫「曾表達情緒困難，解讀時請溫和並關心」，不寫細節。
+5. 用條列，分「關於使用者」「事件與決定」「已解讀重點」「待追蹤」四段，總長不超過 1200 字。
+6. 使用與原對話相同的語言。只輸出記憶內容。`;
+  try{const sum=await callLLM([{role:'system',content:sys},{role:'user',content:`【既有記憶】\n${p.memory||'（無）'}\n\n【新對話】\n${tr}`}],{stream:false});
+    if(sum&&sum.trim()){p.memory=sum.trim();p.messages=p.messages.slice(-keep);p.memCount=(p.memCount||0)+1;await save();toast(t('optimized'));}}
+  catch(e){toast(t('err')+e.message);}
+  renderChat();
+}
+let busy=false;
+async function send(text){
+  const p=active(); if(!p){toast(t('needChart'));showView('form');return;}
+  if(!state.settings.apiKey){toast(t('needKey'));showView('set');return;}
+  text=(text||'').trim(); if(!text||busy) return; busy=true; $('#sendBtn').disabled=true;
+  p.messages.push({role:'user',content:text}); $('#inp').value=''; autoGrow(); renderChat();
+  await loadMd();
+  const box=document.createElement('div'); box.className='msg a typing'; $('#msgs').appendChild(box); scrollEnd();
+  try{
+    const msgs=[{role:'system',content:systemPrompt(p)},...p.messages.map(m=>({role:m.role,content:m.content}))];
+    const out=await callLLM(msgs,{onDelta:o=>{box.innerHTML=md(o);scrollEnd();}});
+    p.messages.push({role:'assistant',content:out||'（沒有回覆）'}); await save();
+    box.classList.remove('typing');
+    await optimize(p);
+  }catch(e){box.classList.remove('typing');box.innerHTML=`<span style="color:var(--fire)">${esc(t('err')+e.message)}</span>`;p.messages.pop();await save();}
+  busy=false; $('#sendBtn').disabled=false; renderChat();
+}
+function setMemo(extra){const p=active();$('#memo').innerHTML=p?`<span class="dot"></span><span>${extra||t('memLine',p.memCount||0,convChars(p))}</span><button class="pill" id="memViewBtn">${t('memView')}</button><button class="pill" id="memNowBtn">${t('memNow')}</button>`:'';
+  if(p){$('#memViewBtn').onclick=()=>{$('#memText').value=p.memory||'';$('#memDlg').showModal();};$('#memNowBtn').onclick=()=>optimize(p,true);}}
+function renderChat(){
+  const p=active(); setMemo();
+  $('#quick').innerHTML=t('quick').map(q=>`<button>${esc(q)}</button>`).join(''); $$('#quick button').forEach(b=>b.onclick=()=>send(b.textContent));
+  $('#inp').placeholder=t('ph');
+  if(!p){$('#msgs').innerHTML=`<div class="empty">${t('noChart')}</div>`;return;}
+  $('#msgs').innerHTML=(p.memory?`<div class="msg sys">— ${t('memTitle')} —</div>`:'')+p.messages.map(m=>m.role==='user'?`<div class="msg u">${esc(m.content)}</div>`:`<div class="msg a">${md(m.content)}</div>`).join('');
+  scrollEnd();
+}
+const scrollEnd=()=>{const m=$('#msgs');m.scrollTop=m.scrollHeight;};
+function autoGrow(){const a=$('#inp');a.style.height='auto';a.style.height=Math.min(a.scrollHeight,140)+'px';}
+
+/* ============ 介面 ============ */
+function applyI18n(){
+  document.documentElement.lang=state.lang==='th'?'th':'zh-Hant';
+  $$('[data-i]').forEach(el=>{const v=t(el.dataset.i);if(typeof v==='string'){if(/<b>|<br>/.test(v))el.innerHTML=v;else el.textContent=v;}});
+  $$('#langSeg button').forEach(b=>b.classList.toggle('on',b.dataset.l===state.lang));
+  $('#lockBtn').textContent=state.lock.enabled?t('lockOff'):t('lockOn');
+  const sel=$('#iCity'), cur=sel.value;
+  sel.innerHTML=CITIES.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join('')+`<option value="custom">${state.lang==='th'?'กำหนดเอง (ลองจิจูด)':'其他（自訂經度）'}</option>`;
+  sel.value=cur||(state.lang==='th'?String(CITIES.findIndex(c=>c[0].includes('曼谷'))):'0');
+}
+function showView(v){$$('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$$('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  if(v==='chart')renderChart(); if(v==='chat'){renderChat();loadMd().then(renderChat);} window.scrollTo({top:v==='chat'?document.querySelector('.hero').offsetHeight:0,behavior:'smooth'});}
+function applyTheme(){document.documentElement.dataset.theme=state.theme;}
+function fillSettings(){$('#sKey').value=state.settings.apiKey;$('#sModel').value=state.settings.model;$('#sBase').value=state.settings.baseUrl;}
+
+function bind(){
+  $$('nav.tabs button').forEach(b=>b.onclick=()=>showView(b.dataset.v));
+  $$('#langSeg button').forEach(b=>b.onclick=async()=>{state.lang=b.dataset.l;await save();applyI18n();drawClock();renderChart();renderChat();});
+  $('#themeBtn').onclick=async()=>{state.theme=state.theme==='dark'?'light':'dark';applyTheme();await save();};
+  $('#iCity').onchange=()=>{$('#lonWrap').style.display=$('#iCity').value==='custom'?'':'none';previewSolar();};
+  ['#iDate','#iTime','#iLon','#iDst'].forEach(s=>$(s).addEventListener('input',previewSolar));
+  $('#calcBtn').onclick=doCalc;
+  $('#sendBtn').onclick=()=>send($('#inp').value);
+  $('#inp').addEventListener('input',autoGrow);
+  $('#inp').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send($('#inp').value);}});
+  $('#saveApi').onclick=async()=>{state.settings.apiKey=$('#sKey').value.trim();state.settings.model=$('#sModel').value.trim()||'deepseek-ai/DeepSeek-V3';state.settings.baseUrl=$('#sBase').value.trim()||'https://api.deepinfra.com/v1/openai';await save();toast(t('saved'));};
+  $('#lockBtn').onclick=async()=>{
+    if(state.lock.enabled){state.lock={enabled:false,salt:null};passKey=null;await save();toast(t('pwOff'));}
+    else{const pw=prompt(t('setPw'));if(!pw||pw.length<4)return;const salt=crypto.getRandomValues(new Uint8Array(16));passKey=await deriveKey(pw,salt);state.lock={enabled:true,salt:b64(salt)};await save();toast(t('pwSet'));}
+    applyI18n();};
+  $('#exportBtn').onclick=()=>{const raw=localStorage.getItem(KEY)||'{}';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));a.download=`因果命理備份_${new Date().toISOString().slice(0,10)}.json`;a.click();};
+  $('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());localStorage.setItem(KEY,JSON.stringify(j));location.reload();}catch(err){toast(t('err')+err.message);}};
+  $('#wipeBtn').onclick=()=>{if(confirm(t('wipeConfirm'))){try{localStorage.removeItem(KEY);}catch{}location.reload();}};
+  $('#memClose').onclick=()=>$('#memDlg').close();
+  $('#memSave').onclick=async()=>{const p=active();if(p){p.memory=$('#memText').value;await save();}$('#memDlg').close();toast(t('saved'));};
+  $('#unlockBtn').onclick=async()=>{try{await tryUnlock($('#lockInp').value);$('#lockScreen').classList.remove('on');boot2();}catch{$('#lockErr').textContent=t('wrongPw');}};
+  $('#lockInp').addEventListener('keydown',e=>{if(e.key==='Enter')$('#unlockBtn').click();});
+  $('#forgotBtn').onclick=()=>{if(confirm(t('wipeConfirm'))){try{localStorage.removeItem(KEY);}catch{}location.reload();}};
+}
+function previewSolar(){
+  const dv=$('#iDate').value,tv=$('#iTime').value; if(!dv||!tv) return;
+  const [y,m,d]=dv.split('-').map(Number),[h,mi]=tv.split(':').map(Number); const ci=$('#iCity').value;
+  let lon,mer; if(ci==='custom'){lon=parseFloat($('#iLon').value);mer=120;if(isNaN(lon))return;}else{[,lon,mer]=CITIES[+ci];}
+  const ts=trueSolar(y,m,d,h,mi,lon,mer,$('#iDst').checked);
+  let warn=''; if(ts.h===23||ts.h===0) warn=state.lang==='th'?' · ช่วงยามจื่อ: ตรวจสอบการนับยามด้านบน':' · 落在子時，請確認上方子時派別';
+  if(y>=1945&&y<=1979&&!$('#iDst').checked&&mer===120) warn+=state.lang==='th'?'':' · 1945–1979 年出生請確認當時是否實施夏令時';
+  $('#solarNote').textContent=t('trueSolar',`${ts.y}-${pad(ts.m)}-${pad(ts.d)} ${pad(ts.h)}:${pad(ts.mi)}`,ts.corr)+warn;
+}
+
+function boot2(){applyTheme();applyI18n();fillSettings();drawClock();renderChart();renderChat();
+  loadCalc().then(drawClock).catch(()=>{});
+  setInterval(drawClock,60000);
+}
+(function boot(){
+  bind();
+  const raw=loadRaw();
+  if(raw?.enc===1){pendingEnc=raw;applyI18n();$('#lockScreen').classList.add('on');return;}
+  if(raw?.enc===0&&raw.data) state=Object.assign(state,raw.data);
+  else if(navigator.language?.startsWith('th')) state.lang='th';
+  boot2();
+})();
+</script>
+</body>
+</html>

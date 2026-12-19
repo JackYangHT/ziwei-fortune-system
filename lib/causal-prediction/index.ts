@@ -29,6 +29,8 @@ import { computeYunxianSnapshot } from '../ziwei-flying/yunxian';
 import { getSolarTermInfo } from '../ziwei-flying/solar-terms';
 import {
   computeEarthHumanRemedies,
+  computeInterPillarNayinComparison,
+  computeTriLayerPillarComparison,
   detectTreasuryClashes,
   type ComputedRemedyAdvice,
 } from './v4-tables';
@@ -1231,7 +1233,7 @@ export function runCausalPredictionPipeline(options: {
   const result = {
     input: { date: startStr, directionContext, eventDomain },
     macroEnvironment: {
-      calendarStandard: '八字立春換年、節氣換月（無閏月）；紫微安星用農曆日；時辰用當地真太陽時分早晚子（v4 鎖定口徑）',
+      calendarStandard: '全系統立春換年；八字與九宮節氣換月；紫微依農曆月日安星，閏月以月中分界；時辰用當地真太陽時，分早晚子（v4 鎖定口徑）',
       macroGate,
       macroGateReason,
       solarTerm,
@@ -1247,6 +1249,11 @@ export function runCausalPredictionPipeline(options: {
       sanHe,
       guiren,
       remedies,
+      natalTriLayerComparisons: fourPillars.map((gz, idx) => ({
+        label: ['年柱', '月柱', '日柱', '時柱'][idx],
+        comp: computeTriLayerPillarComparison(gz),
+      })),
+      yearVsDayNayin: computeInterPillarNayinComparison('年柱納音', fourPillars[0], '日柱納音', fourPillars[2]),
     },
     yuan: {
       triDaXian,
@@ -1257,6 +1264,17 @@ export function runCausalPredictionPipeline(options: {
       triHour,
       natalInteractions,
       treasuryClashes,
+      transitTriLayerComparisons: [
+        { label: '流年', comp: computeTriLayerPillarComparison(almanac.ganZhiCoordinate.year) },
+        { label: '流月', comp: computeTriLayerPillarComparison(almanac.ganZhiCoordinate.month) },
+        { label: '流日', comp: computeTriLayerPillarComparison(almanac.ganZhiCoordinate.day) },
+      ],
+      transitInterNayin: [
+        computeInterPillarNayinComparison('流年納音', almanac.ganZhiCoordinate.year, '本命年柱納音', fourPillars[0]),
+        computeInterPillarNayinComparison('流年納音', almanac.ganZhiCoordinate.year, '本命日柱納音', fourPillars[2]),
+        computeInterPillarNayinComparison('流月納音', almanac.ganZhiCoordinate.month, '本命日柱納音', fourPillars[2]),
+        computeInterPillarNayinComparison('流日納音', almanac.ganZhiCoordinate.day, '本命日柱納音', fourPillars[2]),
+      ].filter((x): x is NonNullable<typeof x> => Boolean(x)),
     },
     remedies,
     conflictResolution: {
@@ -1411,6 +1429,8 @@ export function serializeCausalSupplementForPrompt(
     `- 季節旺衰與農民曆：${m.seasonalStrength.summary}｜${m.almanac.lunarDate}（${m.almanac.leapMonthNote}）｜${m.almanac.chong} ${m.almanac.sha}｜黃道吉時：${m.almanac.jiShi.slice(0, 4).map(x => `${x.label}[${x.shen}]`).join('、')}`,
     `- 九宮飛星（年${m.nineStars.centerStars.annual.name}・月${m.nineStars.centerStars.monthly.name}・日${m.nineStars.centerStars.daily.name}入中）：${m.nineStars.activeSector.summary}｜${m.nineStars.activeDirectionAdvice}`,
     `- 五行納音：年命【${p.yin.fourPillars[0]}・${p.yin.yearNayin.name}】｜命宮納音【${p.yin.mingPalaceNayin.ganZhi}・${p.yin.mingPalaceNayin.name}→定${p.yin.mingPalaceNayin.ziweiBureau}】｜流年${ln.nayinClimate.name}・流月${ly.nayinClimate.name}・流日${lr.nayinClimate.name}（僅作氣象輔助，不單獨下結論）`,
+    `- 表 4-3 三層五行柱內對照（本命四柱）：${p.yin.natalTriLayerComparisons.map(x => `${x.label}${x.comp?.summaryZh ?? ''}`).join('；')}${p.yin.yearVsDayNayin ? `｜柱間：${p.yin.yearVsDayNayin.summaryZh}` : ''}`,
+    `- 表 4-3 運限三層五行對照（流年／流月／流日）：${p.yuan.transitTriLayerComparisons.map(x => `${x.label}${x.comp?.summaryZh ?? ''}`).join('；')}${p.yuan.transitInterNayin.length ? `｜柱間納音：${p.yuan.transitInterNayin.map(x => x.summaryZh).join('；')}` : ''}`,
     `- 地支藏干三層分述（流日${lr.ganZhi}）：明象[${lr.heavenlyStemManifest.tenGod}]／裡象[${lr.earthlyBranchLatent.summary}；${lr.earthlyBranchLatent.theme}]／納音[${lr.nayinClimate.summary}]（${lr.threeLayerDivergence.presentationRule}）`,
     `- 地支三合局（五行匯聚，與納音／紫微三方四正分列）：${p.yin.sanHe.activeBureaus.map(b => `${b.bureauName}[${b.combinedStatus}・${b.favorableVerdict}]`).join('；') || '無成局或半三合'}${p.yin.sanHe.triggeredWindows.length ? `｜補局觸發：${p.yin.sanHe.triggeredWindows.map(t => t.triggerWindowNote).join('；')}` : ''}`,
     ...(p.yuan.treasuryClashes.length > 0 ? [`- 四庫沖開庫（表7）：${p.yuan.treasuryClashes.map(c => c.noteZh).join('；')}`] : []),

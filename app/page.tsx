@@ -376,7 +376,7 @@ export default function LanguageLandingPage() {
           >
             <div>
               <div className="text-[11px] font-semibold tracking-widest uppercase mb-1.5" style={{ color: gold }}>
-                MIT Open Source · Non-Commercial
+                CC BY-NC-SA 4.0 · Open Source · Non-Commercial
               </div>
               <h3 className="text-base sm:text-lg font-bold mb-2" style={{ color: textPrimary }}>
                 {t.openSourceTitle}
@@ -516,10 +516,50 @@ export default function LanguageLandingPage() {
           </div>
         </section>
 
+        {/* 安全防詐與情緒危機提醒 */}
+        <section
+          className="rounded-2xl p-4 sm:p-5 mb-6 text-xs leading-relaxed space-y-1.5"
+          style={{
+            background: isDark ? 'rgba(244,63,94,0.06)' : 'rgba(244,63,94,0.05)',
+            border: '1px solid rgba(244,63,94,0.28)',
+            color: textSecond,
+          }}
+        >
+          <div className="font-bold" style={{ color: isDark ? '#fda4af' : '#be123c' }}>
+            {previewLang === 'th'
+              ? '🛡️ คำเตือนความปลอดภัยและป้องกันมิจฉาชีพ (ฟรีตลอดไป・ห้ามใช้เชิงพาณิชย์)'
+              : '🛡️ 安全提醒與防詐騙聲明（本系統永久免費・嚴禁商業收費）'}
+          </div>
+          <p>
+            {previewLang === 'th'
+              ? 'ระบบนี้ฟรีตลอดไป ไม่ขายเครื่องรางหรือบริการแก้ดวง ใครเรียกเก็บเงิน โอนเงิน หรือนัดพบเพื่อแก้ดวงในนามระบบนี้คือมิจฉาชีพ · หากกำลังเศร้ามากหรือมีความคิดทำร้ายตัวเอง โปรดวางดวงไว้ก่อนและโทรสายด่วนสุขภาพจิต 1323 หรือฉุกเฉิน 1669 / 191'
+              : '本系統永久免費且不推薦任何開運商品或付費服務；任何人以本系統名義收費、要求匯款或見面改運皆屬詐騙，請撥 165 反詐騙專線。若你正處於情緒低潮或有輕生念頭，請先放下命盤：安心專線 1925、生命線 1995、張老師 1980；緊急請撥 119 或 110。'}
+          </p>
+        </section>
+
         {/* Footer */}
-        <footer className="text-center pt-4" style={{ borderTop: `1px solid ${cardBorder}` }}>
+        <footer className="text-center pt-4 space-y-2" style={{ borderTop: `1px solid ${cardBorder}` }}>
+          <div className="flex flex-wrap items-center justify-center gap-3 text-[11px]">
+            <a
+              href="/yinguo-mingli.html"
+              style={{ color: gold, textDecoration: 'underline' }}
+            >
+              {previewLang === 'th'
+                ? '⚡ เปิดเวอร์ชันไฟล์เดียวออฟไลน์ (單檔 HTML App)'
+                : '⚡ 開啟單檔離線精簡版（因果命理系統 HTML）'}
+            </a>
+            <span style={{ color: textMuted }}>·</span>
+            <a
+              href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hant"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: gold, textDecoration: 'underline' }}
+            >
+              CC BY-NC-SA 4.0（禁止商業使用）
+            </a>
+          </div>
           <p className="text-[11px] tracking-wider" style={{ color: textMuted }}>
-            因果命理系統 · โหราศาสตร์แห่งเหตุและผล · Copyright © 2026 Jack Yang · MIT License (Open Source, Non-Commercial)
+            因果命理系統 · โหราศาสตร์แห่งเหตุและผล · Copyright © 2026 Jack Yang
           </p>
         </footer>
       </main>

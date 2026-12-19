@@ -17,7 +17,10 @@ import {
   validateEightMandatoryModules,
 } from '../../lib/causal-prediction';
 import {
+  compareFiveElementTable42,
   computeEarthHumanRemedies,
+  computeInterPillarNayinComparison,
+  computeTriLayerPillarComparison,
   detectTreasuryClashes,
   V4_EARTH_REMEDY_TABLE,
   V4_HUMAN_REMEDY_TABLE,
@@ -140,11 +143,24 @@ assert.ok(remWeakWater.missingAvoidWarningZh?.includes('不宜補火'), '缺五�
 assert.equal(V4_EARTH_REMEDY_TABLE['水'].toneZh, '羽');
 assert.equal(V4_HUMAN_REMEDY_TABLE['金'].natureZh, '義、決斷');
 
-// 7. 驗證 lib/ai-client.ts 同時注入 v4 因果補強、古今轉譯三步驟、防幻覺與決策回溯，且 100% 保留原本溫柔療癒導師語氣
+// 6.6 驗證 表 4-2 五行關係名稱 ＋ 表 4-3 三層五行對照（甲子範例二之一）
+assert.equal(compareFiveElementTable42('木', '水').name, '生入', '水生木 → 木對水為生入');
+assert.equal(compareFiveElementTable42('金', '木').name, '剋出（耗）', '金剋木 → 金對木為剋出（耗）');
+const jiaZi = computeTriLayerPillarComparison('甲子');
+assert.ok(jiaZi);
+assert.equal(jiaZi.ganToZhi.shortName, '生入', '甲木對子水為生入');
+assert.equal(jiaZi.nayinToGan.shortName, '剋出', '海中金對甲木為剋出');
+assert.equal(jiaZi.nayinToZhi.shortName, '生出', '海中金對子水為生出');
+const interNy = computeInterPillarNayinComparison('流年納音', '丙午', '年命納音', '甲子');
+assert.ok(interNy && interNy.relation.shortName === '生入', '天河水對海中金（金生水）為生入');
+
+// 7. 驗證 lib/ai-client.ts 同時注入 Section 一之二保護使用者規則、表 4-3 三層對照、古今轉譯三步驟、防幻覺與決策回溯，且 100% 保留原本溫柔療癒導師語氣
 const msgs = buildInterpretChatMessages(chart, [{ role: 'user', content: '我辦公室在西北方，今年工作怎麼走？' }]);
 const sys = msgs[0].content;
 assert.ok(sys.includes('不看死盤，只解活人'), '須保留既有高維療癒導師語氣');
 assert.ok(sys.includes('嚴禁使用「親愛的」'), '須保留既有望診稱呼規範');
+assert.ok(sys.includes('安心專線') && sys.includes('1925') && sys.includes('165') && sys.includes('1323'), '須注入 Section 一之二保護使用者與防詐／危機求助規則');
+assert.ok(sys.includes('表 4-3 三層五行柱內對照'), '須注入表 4-3 柱內三層五行對照');
 assert.ok(sys.includes('因果預測補強實算 v4'), '須注入 v4 因果預測補強數據');
 assert.ok(sys.includes('古今轉譯三步驟'), '須注入 03_轉譯範例庫 古今轉譯三步驟');
 assert.ok(sys.includes('決策回溯 7 步法'), '須注入 v4 決策回溯 7 步法且不做對錯打分');

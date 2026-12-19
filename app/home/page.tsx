@@ -7,6 +7,7 @@ import StarField from '@/components/StarField';
 import ApiKeyModal from '@/components/ApiKeyModal';
 import ProfileLibraryDropdown from '@/components/ProfileLibraryDropdown';
 import LanguageToggle from '@/components/LanguageToggle';
+import CosmicClock from '@/components/CosmicClock';
 import { useLanguage, type AppLanguage } from '@/components/LanguageProvider';
 import { setActiveProfileName } from '@/lib/profile-storage';
 import { useTheme, type Theme } from '@/components/ThemeProvider';
@@ -1034,8 +1035,8 @@ export default function CausalHomePage() {
             style={{ color: c.textSecond, fontWeight: 500 }}
           >
             {isTh
-              ? '大環境 (ฟ้าดิน) → 因 (เหตุ) → 緣 (จังหวะ) → 意識 (สติเลือก) → 行 (การกระทำ) → 果 (ผลและเช็กย้อนหลัง)'
-              : '大環境層 → 因 → 緣 → 意識 → 行 → 果 → 驗證閉環'}
+              ? 'ฟ้ากำหนด (天定) · ดินเลือกได้ (地可選) · คนสร้างได้ (人可為)'
+              : '天定 · 地可選 · 人可為｜大環境閘門 → 因 → 緣 → 意識 → 行 → 果 → 決策回溯'}
           </motion.p>
 
           <motion.p
@@ -1071,6 +1072,16 @@ export default function CausalHomePage() {
               </>
             )}
           </motion.p>
+
+          {/* 即時宇宙時鐘（太陽黃經・24 節氣・12 地支・時辰與年飛星） */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.75, delay: 0.7 }}
+            className="my-6 flex justify-center"
+          >
+            <CosmicClock compact />
+          </motion.div>
 
           <motion.div
             initial={{ opacity: 0, y: 12 }}
@@ -1439,20 +1450,36 @@ export default function CausalHomePage() {
             >
               {isTh ? '✦ คลังความรู้โหราศาสตร์ →' : '✦ 命理知識庫 →'}
             </motion.a>
+            <motion.a
+              href="/yinguo-mingli.html"
+              whileHover={{ scale: 1.02 }}
+              className="text-xs tracking-[0.15em] inline-flex items-center gap-2 px-4 py-2 rounded-full"
+              style={{ color: c.goldSolid, border: `1px solid ${c.goldLine}`, textDecoration: 'none' }}
+            >
+              {isTh ? '⚡ เวอร์ชันไฟล์เดียวออฟไลน์ (單檔離線版 HTML) →' : '⚡ 單檔離線精簡版（因果命理系統 HTML）→'}
+            </motion.a>
           </div>
         </FadeIn>
       </section>
 
-      {/* ══ Footer ═══════════════════════════════════════════ */}
+      {/* ══ Footer（CC BY-NC-SA 4.0 ＋ 安全防詐與危機求助資源） ═══ */}
       <footer className="relative z-10 py-10 px-6" style={{ borderTop: `1px solid ${c.niCardBord}` }}>
-        <div className="text-center">
-          <p className="text-[11px] tracking-wider mb-2" style={{ color: c.footerText }}>
-            因果命理系統 · โหราศาสตร์แห่งเหตุและผล · Copyright © 2026 Jack Yang · MIT License
+        <div className="text-center max-w-3xl mx-auto space-y-2">
+          <p className="text-[11px] tracking-wider" style={{ color: c.footerText }}>
+            因果命理系統 · โหราศาสตร์แห่งเหตุและผล · Copyright © 2026 Jack Yang ·{' '}
+            <a
+              href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hant"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: c.goldSolid, textDecoration: 'underline' }}
+            >
+              CC BY-NC-SA 4.0（禁止商業使用）
+            </a>
           </p>
-          <p className="text-[10px] tracking-wider mb-3 max-w-2xl mx-auto leading-relaxed" style={{ color: c.footerText }}>
+          <p className="text-[10.5px] leading-relaxed" style={{ color: c.footerText }}>
             {isTh
-              ? 'พูดเฉพาะเหตุและผลในปัจจุบันชาติ ไม่พูดเรื่องชาติก่อนหรือดวงตายตัว ใช้เพื่อฝึกสติ วางแผน และศึกษาด้านวัฒนธรรมเท่านั้น ไม่ใช่คำแนะนำทางการแพทย์ การลงทุน หรือกฎหมาย'
-              : '本系統只講今生因果，不講前世宿命或註定；僅作自我覺察、規劃與傳統文化研究參考，不構成任何醫療、投資、法律或重大決策診斷。'}
+              ? 'ระบบนี้ฟรีตลอดไป ไม่ขายเครื่องรางหรือบริการแก้ดวง ใครเรียกเก็บเงินหรือนัดพบในนามระบบนี้คือมิจฉาชีพ · หากกำลังเศร้ามากหรือคิดทำร้ายตัวเอง โปรดวางดวงไว้ก่อนและโทรสายด่วนสุขภาพจิต 1323 หรือฉุกเฉิน 1669 / 191'
+              : '本系統永久免費，不推薦也不販售任何開運商品或付費改運，遇詐騙請撥 165 反詐騙專線。若你正處於嚴重情緒低潮或有輕生念頭，請先放下命盤：安心專線 1925、生命線 1995、張老師 1980；緊急危險請撥 119 或 110。'}
           </p>
           <p className="text-[10px] tracking-wider" style={{ color: c.footerText }}>
             <a href="/terms" style={{ color: c.footerText, textDecoration: 'underline' }}>

@@ -21,6 +21,7 @@ import {
   localizePalaceName,
 } from '@/lib/i18n/rules-i18n';
 import { computePersonalNayinPairing } from '@/lib/bazi/nayin-pairing';
+import { computeTriLayerPillarComparison } from '@/lib/causal-prediction/v4-tables';
 import CausalBedtimeTab from './CausalBedtimeTab';
 import { computeBazi } from '@/lib/bazi/chart';
 import type { FiveElement } from '@/lib/bazi/classical-tables';
@@ -731,10 +732,28 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi, onAskAi }: Cha
                               {p.nayin?.name ?? '—'}
                             </span>
                           </div>
+                          {(() => {
+                            const tri = computeTriLayerPillarComparison(`${p.stem}${p.branch}`);
+                            if (!tri) return null;
+                            return (
+                              <div
+                                className="text-[7.5px] text-center pt-1 mt-0.5 border-t border-white/5 leading-tight"
+                                style={{ color: 'var(--tx-3)' }}
+                                title={tri.summaryZh}
+                              >
+                                {tri.compactTriple}
+                              </div>
+                            );
+                          })()}
                         </div>
                       </div>
                     );
                   })}
+                </div>
+                <div className="text-[9px] mt-1.5" style={{ color: 'var(--tx-3)' }}>
+                  {isTh
+                    ? '✦ ตาราง 4-3 เทียบ 3 ชั้นในแต่ละเสาตามลำดับ: ราศีบนเทียบล่าง (干對支)・นาอินเทียบบน (納對干)・นาอินเทียบล่าง (納對支)'
+                    : '✦ 表 4-3 柱內三層對照依序：天干對地支本氣・納音對天干・納音對地支本氣（比和／生入／生出／剋出／剋入）'}
                 </div>
               </div>
 
