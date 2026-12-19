@@ -3,15 +3,11 @@ import type { BirthInfo } from './types';
 import { CITY_GEO_DB, PROVINCES } from './cities';
 import { findWorldTimezoneById, findWorldTimezoneByStorageOrOffset } from './world-timezones';
 import {
-  branchFromSolarMinutes,
   calculateTrueSolarTime,
-  isValidGregorianDate,
   resolveZiweiDayOffset,
   shiftGregorianDate,
   type TrueSolarTimeResult,
 } from './true-solar-time';
-
-const CHINA_STANDARD_UTC_OFFSET_MINUTES = 480; // UTC+8（中國標準時間）
 
 function isValidLongitude(longitude: number): boolean {
   return longitude >= -180 && longitude <= 180;
@@ -19,7 +15,7 @@ function isValidLongitude(longitude: number): boolean {
 
 /**
  * 根據世界國家／時區 ID、儲存名稱或舊版省份／城市查找標準時區偏移（分鐘）。
- * 台灣與中國皆為 480（UTC+8）；泰國為 420（UTC+7）。
+ * 台灣與中國為 480（UTC+8）；泰國為 420（UTC+7）。
  */
 export function resolveFormUtcOffsetMinutes(form: {
   province?: string;
@@ -52,44 +48,8 @@ export function resolveFormUtcOffsetMinutes(form: {
 }
 
 /**
- * 將任意國家／時區的當地出生時間，精確換算為中國標準時間（UTC+8）供紫微斗數與八字排盤使用。
- */
-export function convertLocalTimeToChinaStandardTime(input: {
-  year: number;
-  month: number;
-  day: number;
-  clockHour: number;
-  clockMinute: number;
-  utcOffsetMinutes: number;
-}): TrueSolarTimeResult {
-  const dateValid = isValidGregorianDate(input.year, input.month, input.day);
-  const deltaMinutes = CHINA_STANDARD_UTC_OFFSET_MINUTES - input.utcOffsetMinutes;
-  const rawMinutes = input.clockHour * 60 + input.clockMinute + deltaMinutes;
-  const dayOffset = Math.floor(rawMinutes / 1440);
-  const normalizedMinutes = ((rawMinutes % 1440) + 1440) % 1440;
-  const hour = Math.floor(normalizedMinutes / 60);
-  const minute = Math.floor(normalizedMinutes % 60);
-
-  return {
-    dateValid,
-    corrected: deltaMinutes !== 0,
-    longitudeCorrectionMinutes: deltaMinutes,
-    equationOfTimeMinutes: 0,
-    totalCorrectionMinutes: deltaMinutes,
-    rawMinutes,
-    normalizedMinutes,
-    dayOffset,
-    hour,
-    minute,
-    second: 0,
-    branch: branchFromSolarMinutes(normalizedMinutes),
-  };
-}
-
-/**
- * 表單預覽和提交共用：
- * - 若有設定世界國家／時區（timezoneId 或 utcOffsetMinutes），一律依「紫微斗數與八字以中國時間 UTC+8 為準」精確換算；
- * - 若為舊版自訂經度資料（未指定 timezoneId / utcOffsetMinutes），保留原有真太陽時計算以完全相容舊檔案與回歸測試。
+ * 表單預覽和提交共用：一律依「出生地當地真太陽時」計算（不轉換為中國或台灣時間）。
+ * 地方真太陽時 = 當地鐘錶時間 + (出生地經度 − 當地時區中央經線) × 4 分鐘 + 均時差。
  */
 export function formToTrueSolarTime(
   form: Pick<BirthFormState, 'year' | 'month' | 'day' | 'clockHour' | 'clockMinute' | 'province' | 'longitude'> & {
@@ -98,25 +58,15 @@ export function formToTrueSolarTime(
     utcOffsetMinutes?: number;
   },
 ): TrueSolarTimeResult {
-  const explicitUtcOffset =
-    typeof form.utcOffsetMinutes === 'number' && Number.isFinite(form.utcOffsetMinutes)
-      ? form.utcOffsetMinutes
-      : form.timezoneId
-        ? findWorldTimezoneById(form.timezoneId)?.utcOffsetMinutes
-        : form.province
-          ? findWorldTimezoneByStorageOrOffset(form.province)?.utcOffsetMinutes
-          : undefined;
+  const worldTz =
+    findWorldTimezoneById(form.timezoneId) ??
+    (form.province ? findWorldTimezoneByStorageOrOffset(form.province, form.utcOffsetMinutes) : undefined);
 
-  if (explicitUtcOffset !== undefined) {
-    return convertLocalTimeToChinaStandardTime({
-      year: parseInt(form.year) || 0,
-      month: parseInt(form.month) || 0,
-      day: parseInt(form.day) || 0,
-      clockHour: parseInt(form.clockHour) || 0,
-      clockMinute: parseInt(form.clockMinute) || 0,
-      utcOffsetMinutes: explicitUtcOffset,
-    });
-  }
+  const hasLocation = Boolean(form.timezoneId || form.province || form.utcOffsetMinutes !== undefined);
+  const longitude = hasLocation
+    ? (typeof form.longitude === 'number' && Number.isFinite(form.longitude) ? form.longitude : worldTz?.longitude)
+    : undefined;
+  const utcOffsetMinutes = hasLocation ? resolveFormUtcOffsetMinutes(form) : undefined;
 
   return calculateTrueSolarTime({
     year: parseInt(form.year) || 0,
@@ -124,14 +74,14 @@ export function formToTrueSolarTime(
     day: parseInt(form.day) || 0,
     clockHour: parseInt(form.clockHour) || 0,
     clockMinute: parseInt(form.clockMinute) || 0,
-    longitude: form.province ? form.longitude : undefined,
-    utcOffsetMinutes: form.province ? resolveFormUtcOffsetMinutes(form) : undefined,
+    longitude,
+    utcOffsetMinutes,
   });
 }
 
 /**
  * BirthFormState → BirthInfo
- * 紫微斗數與八字一律以中國時間（UTC+8）為準，並於 23:00–23:59（晚子時）按次日排盤。
+ * 依出生地當地真太陽時判定時辰與晚子時換日（23:00–23:59 按次日排盤）。
  */
 export function formToBirthInfo(form: BirthFormState): BirthInfo {
   let y = parseInt(form.year) || 0;
@@ -157,7 +107,7 @@ export function formToBirthInfo(form: BirthFormState): BirthInfo {
     name: form.name || undefined,
     province: form.province || undefined,
     city: form.city || undefined,
-    longitude: form.province ? form.longitude : undefined,
+    longitude: form.province || form.timezoneId ? form.longitude : undefined,
   };
 }
 

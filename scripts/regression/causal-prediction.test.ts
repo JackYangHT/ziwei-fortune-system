@@ -125,7 +125,7 @@ assert.ok(thSys.includes('九宮飛星'), '泰語版底層須保留九宮飛星�
 assert.ok(thSys.includes('ภาษาไทยและบริบทวัฒนธรรมไทย'), '泰語版須注入泰國文化語境規則');
 assert.ok(thSys.includes('ฮว่าลู่') && thSys.includes('ฮว่าจี้'), '泰語版須包含中文專有名詞泰文拼音規範');
 
-// 9. 驗證全球各時區（泰國 UTC+7、台灣/中國 UTC+8、紐約 UTC-5）統一換算為中國時間（UTC+8）排盤
+// 9. 驗證全球各國直接依出生地「當地真太陽時」計算（不轉換為中國/台灣 UTC+8 時間）
 const thDay = formToBirthInfo({
   name: 'TH',
   year: '1990',
@@ -136,7 +136,7 @@ const thDay = formToBirthInfo({
   unknownTime: false,
   province: '泰國',
   city: '',
-  longitude: 105,
+  longitude: 100.5,
   gender: 'male',
   timezoneId: 'TH',
   utcOffsetMinutes: 420,
@@ -144,25 +144,7 @@ const thDay = formToBirthInfo({
 assert.equal(thDay.year, 1990);
 assert.equal(thDay.month, 5);
 assert.equal(thDay.day, 10);
-assert.equal(thDay.hour, 8, '泰國 14:30 (UTC+7) 換算中國時間 15:30 (UTC+8) 應為申時(8)');
-
-const thCrossMidnight = formToBirthInfo({
-  name: 'TH2',
-  year: '1990',
-  month: '5',
-  day: '10',
-  clockHour: '23',
-  clockMinute: '30',
-  unknownTime: false,
-  province: '泰國',
-  city: '',
-  longitude: 105,
-  gender: 'female',
-  timezoneId: 'TH',
-  utcOffsetMinutes: 420,
-});
-assert.equal(thCrossMidnight.day, 11, '泰國 23:30 (UTC+7) 換算中國時間為次日 00:30');
-assert.equal(thCrossMidnight.hour, 0, '次日 00:30 應為早子時(0)');
+assert.equal(thDay.hour, 7, '泰國 14:30 (UTC+7, 100.5°E) 當地真太陽時約 14:16，應維持未時(7)，不偏移至中國時間');
 
 const nyTime = formToTrueSolarTime({
   year: '1990',
@@ -171,12 +153,12 @@ const nyTime = formToTrueSolarTime({
   clockHour: '20',
   clockMinute: '0',
   province: '美國東部',
-  longitude: -75,
+  longitude: -74.0,
   timezoneId: 'US_EST',
   utcOffsetMinutes: -300,
 });
-assert.equal(nyTime.dayOffset, 1, '紐約 20:00 (UTC-5) 換算中國時間 (+13h) 應跨日至次日 09:00');
-assert.equal(nyTime.hour, 9);
-assert.equal(nyTime.branch, 5, '中國時間 09:00 應為巳時(5)');
+assert.equal(nyTime.dayOffset, 0, '紐約 20:00 (UTC-5, -74.0°W) 當地真太陽時約 20:08，維持當日不跨日');
+assert.equal(nyTime.hour, 20);
+assert.equal(nyTime.branch, 10, '紐約 20:08 當地真太陽時應為戌時(10)');
 
 console.log('✅ causal-prediction.test.ts 全部驗證通過！');

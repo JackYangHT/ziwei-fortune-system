@@ -181,28 +181,24 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
     findWorldTimezoneByStorageOrOffset(form.province, form.utcOffsetMinutes) ??
     WORLD_TIMEZONES[0];
 
-  const chinaTime = formToTrueSolarTime(form);
-  const branch = form.unknownTime ? 0 : chinaTime.branch;
+  const solarTime = formToTrueSolarTime(form);
+  const branch = form.unknownTime ? 0 : solarTime.branch;
   const shichenInfo = SHICHEN[branch];
   const utcOffsetMin = resolveFormUtcOffsetMinutes(form) ?? activeTz.utcOffsetMinutes;
   const utcLabel = formatUtcOffset(utcOffsetMin);
-  const diffFromChinaMin = 480 - utcOffsetMin;
-  const diffHoursText =
-    diffFromChinaMin === 0
-      ? isTh
-        ? 'ตรงกับเวลาประเทศจีน (UTC+8)'
-        : '與中國時間（UTC+8）相同'
-      : isTh
-        ? `ต่างจากเวลาจีน ${diffFromChinaMin > 0 ? '+' : ''}${(diffFromChinaMin / 60).toFixed(diffFromChinaMin % 60 === 0 ? 0 : 1)} ชม.`
-        : `換算中國時間 ${diffFromChinaMin > 0 ? '+' : ''}${(diffFromChinaMin / 60).toFixed(diffFromChinaMin % 60 === 0 ? 0 : 1)} 小時`;
+  const offsetMin = Math.round(solarTime.totalCorrectionMinutes);
+  const lonText = `${Math.abs(form.longitude).toFixed(1)}°${form.longitude >= 0 ? 'E' : 'W'}`;
+  const solarCorrectionText = isTh
+    ? `พิกัด ${lonText} · ปรับเวลาสุริยคติแท้ท้องถิ่น ${offsetMin >= 0 ? '+' : ''}${offsetMin} นาที`
+    : `經度 ${lonText} · 當地真太陽時修正 ${offsetMin >= 0 ? '+' : ''}${offsetMin} 分鐘`;
 
   const y = parseInt(form.year) || 0;
   const m = parseInt(form.month) || 0;
   const d = parseInt(form.day) || 0;
 
-  const chinaDateText = (() => {
-    if (!chinaTime.dateValid) return '';
-    const shifted = chinaTime.dayOffset !== 0 ? shiftGregorianDate({ year: y, month: m, day: d }, chinaTime.dayOffset) : { year: y, month: m, day: d };
+  const solarDateText = (() => {
+    if (!solarTime.dateValid) return '';
+    const shifted = solarTime.dayOffset !== 0 ? shiftGregorianDate({ year: y, month: m, day: d }, solarTime.dayOffset) : { year: y, month: m, day: d };
     return `${shifted.year}-${String(shifted.month).padStart(2, '0')}-${String(shifted.day).padStart(2, '0')}`;
   })();
 
@@ -245,8 +241,8 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
             ? 'ไม่ทราบเวลาเกิด (ยามจื่อ)'
             : '時辰不詳（子時）'
           : isTh
-            ? `เวลาจีน ${formatTrueSolarClock(chinaTime)} · ${SHICHEN_THAI[branch]}`
-            : `中國時間 ${formatTrueSolarClock(chinaTime)} · ${SHICHEN_NAMES[branch]}時`,
+            ? `เวลาสุริยคติแท้ ${formatTrueSolarClock(solarTime)} · ${SHICHEN_THAI[branch]}`
+            : `真太陽時 ${formatTrueSolarClock(solarTime)} · ${SHICHEN_NAMES[branch]}時`,
         form.gender === 'male' ? (isTh ? 'ชาย' : '男') : isTh ? 'หญิง' : '女',
       ]
         .filter(Boolean)
@@ -534,12 +530,12 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
           style={{ fontSize: '10.5px', color: isDark ? 'rgba(180,210,235,0.85)' : 'rgba(100,70,10,0.72)' }}
         >
           {isTh
-            ? `✦ โหราศาสตร์จื่อเวย (紫微) และปาจื้อ (八字) ยึดเวลาประเทศจีน (UTC+8) เป็นมาตรฐาน · ${diffHoursText}`
-            : `✦ 紫微斗數與八字一律以中國時間（UTC+8）為準 · ${diffHoursText}`}
+            ? `✦ คำนวณตามเวลาสุริยคติแท้ของประเทศที่เกิดโดยตรง (ไม่ต้องแปลงเป็นเวลาจีน/ไต้หวัน) · ${solarCorrectionText}`
+            : `✦ 依出生地當地直接計算地方真太陽時（不轉換為中國／台灣時間）· ${solarCorrectionText}`}
         </p>
       </div>
 
-      {/* 出生時間（當地時間 → 自動換算中國時間 UTC+8） */}
+      {/* 出生時間（當地鐘錶時間 → 當地真太陽時） */}
       <div className="mb-4">
         <label style={{ display: 'block', fontSize: '11px', color: labelClr, marginBottom: '6px' }}>
           {isTh
@@ -582,26 +578,26 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
             </select>
           </div>
 
-          {/* 中國標準時間換算與時辰結果 */}
+          {/* 當地真太陽時與時辰結果 */}
           <div className="text-center py-1 space-y-0.5">
             <div style={{ fontSize: '11px', color: isDark ? 'rgba(180,205,235,0.88)' : 'rgba(110,72,10,0.78)' }}>
-              {isTh ? 'แปลงเป็นเวลาประเทศจีน (UTC+8): ' : '換算中國時間（UTC+8）：'}
+              {isTh ? 'เวลาสุริยคติแท้ท้องถิ่น (真太陽時): ' : '當地真太陽時：'}
               <strong style={{ color: goldText }}>
-                {chinaDateText ? `${chinaDateText} ` : ''}
-                {formatTrueSolarClock(chinaTime)}
+                {solarDateText && solarTime.dayOffset !== 0 ? `${solarDateText} ` : ''}
+                {formatTrueSolarClock(solarTime)}
               </strong>
-              {chinaTime.dayOffset !== 0 && (
+              {solarTime.dayOffset !== 0 && (
                 <span
                   className="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-semibold"
                   style={{ background: 'rgba(245,158,11,0.18)', color: isDark ? '#fbbf24' : '#b45309' }}
                 >
-                  {chinaTime.dayOffset > 0
+                  {solarTime.dayOffset > 0
                     ? isTh
-                      ? `+${chinaTime.dayOffset} วัน`
-                      : `+${chinaTime.dayOffset} 天`
+                      ? `+${solarTime.dayOffset} วัน`
+                      : `+${solarTime.dayOffset} 天`
                     : isTh
-                      ? `${chinaTime.dayOffset} วัน`
-                      : `${chinaTime.dayOffset} 天`}
+                      ? `${solarTime.dayOffset} วัน`
+                      : `${solarTime.dayOffset} 天`}
                 </span>
               )}
             </div>
