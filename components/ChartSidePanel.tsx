@@ -3,6 +3,18 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { ZiweiChart } from '@/lib/ziwei/types';
 import { useLanguage } from '@/components/LanguageProvider';
+import {
+  DAY_MASTER_THAI,
+  ELEMENT_THAI,
+  PILLAR_THAI,
+  PILLAR_ZH_TRAD,
+  SHENSHA_THAI,
+  SHENSHA_ZH_TRAD,
+  SIHUA_THAI_META,
+  TEN_GOD_THAI,
+  toTraditionalGenderDir,
+  toTraditionalTenGod,
+} from '@/lib/i18n/bazi-thai';
 import { computeBazi } from '@/lib/bazi/chart';
 import type { FiveElement } from '@/lib/bazi/classical-tables';
 import type {
@@ -82,71 +94,80 @@ const RELATION_ORDER: Record<LuFollowsJiVector['relation'], number> = {
 
 const RELATION_META: Record<
   LuFollowsJiVector['relation'],
-  { label: string; badgeClass: string }
+  { label: string; labelTh: string; badgeClass: string }
 > = {
   'same-palace': {
-    label: '同宫共振',
+    label: '同宮共振',
+    labelTh: 'ร่วมเรือนเดียวกัน (同宮)',
     badgeClass: 'text-amber-400 bg-amber-500/15 border-amber-500/35',
   },
   clamp: {
-    label: '邻宫夹制',
+    label: '鄰宮夾制',
+    labelTh: 'เรือนข้างเคียงหนีบ (夾制)',
     badgeClass: 'text-purple-400 bg-purple-500/15 border-purple-500/35',
   },
   'opposite-palace': {
-    label: '对宫激荡',
+    label: '對宮激盪',
+    labelTh: 'เรือนตรงข้ามส่องถึง (對宮)',
     badgeClass: 'text-sky-400 bg-sky-500/15 border-sky-500/35',
   },
   'sanhe-palace': {
-    label: '三合传导',
+    label: '三合傳導',
+    labelTh: 'ส่งพลังสามเหลี่ยม (三合)',
     badgeClass: 'text-emerald-400 bg-emerald-500/15 border-emerald-500/35',
   },
   'other-palace': {
-    label: '异宫流转',
+    label: '異宮流轉',
+    labelTh: 'ส่งผ่านต่างเรือน (異宮)',
     badgeClass: 'text-slate-400 bg-slate-500/10 border-slate-500/25',
   },
 };
 
-const VECTOR_LEVEL_LABELS: Record<LuFollowsJiVector['level'], string> = {
-  natal: '生年',
-  laiYin: '来因',
-  mingGong: '命宫',
-  decadal: '大限',
-  yearly: '流年',
-  palace: '宫干',
+const VECTOR_LEVEL_LABELS: Record<LuFollowsJiVector['level'], { zh: string; th: string }> = {
+  natal: { zh: '生年', th: 'ปีเกิด (生年)' },
+  laiYin: { zh: '來因', th: 'ต้นเหตุ (來因)' },
+  mingGong: { zh: '命宮', th: 'เรือนหลัก (命宮)' },
+  decadal: { zh: '大限', th: 'รอบ 10 ปี (大限)' },
+  yearly: { zh: '流年', th: 'ปีจร (流年)' },
+  palace: { zh: '宮干', th: 'เรือน (宮干)' },
 };
 
 const RULE_DOMAIN_GROUPS: {
   key: string;
   prefix: string;
   label: string;
+  labelTh: string;
   icon: string;
 }[] = [
-  { key: 'career', prefix: 'career-', label: '事业与职涯', icon: '◈' },
-  { key: 'wealth', prefix: 'wealth-', label: '财富与房产', icon: '◈' },
-  { key: 'relationship', prefix: 'relationship-', label: '感情婚姻与桃花', icon: '◈' },
-  { key: 'academic', prefix: 'academic-', label: '学业与考运', icon: '◈' },
-  { key: 'health', prefix: 'health-', label: '身体健康', icon: '◈' },
-  { key: 'family', prefix: 'family-', label: '六亲与家族', icon: '◈' },
-  { key: 'social', prefix: 'social-', label: '职场与人际', icon: '◈' },
-  { key: 'timing', prefix: 'timing-', label: '时间应期与叠宫', icon: '◈' },
+  { key: 'career', prefix: 'career-', label: '事業與職涯', labelTh: 'การงานและอาชีพ (事業)', icon: '◈' },
+  { key: 'wealth', prefix: 'wealth-', label: '財富與房產', labelTh: 'การเงินและทรัพย์สิน (財富)', icon: '◈' },
+  { key: 'relationship', prefix: 'relationship-', label: '感情婚姻與桃花', labelTh: 'ความรักและคู่ครอง (感情)', icon: '◈' },
+  { key: 'academic', prefix: 'academic-', label: '學業與考運', labelTh: 'การเรียนและการสอบ (學業)', icon: '◈' },
+  { key: 'health', prefix: 'health-', label: '身體健康', labelTh: 'สุขภาพและพลังงาน (健康)', icon: '◈' },
+  { key: 'family', prefix: 'family-', label: '六親與家族', labelTh: 'ครอบครัวและผู้ใหญ่ (六親)', icon: '◈' },
+  { key: 'social', prefix: 'social-', label: '職場與人際', labelTh: 'สังคมและเพื่อนร่วมงาน (人際)', icon: '◈' },
+  { key: 'timing', prefix: 'timing-', label: '時間應期與疊宮', labelTh: 'จังหวะเวลาและรอบจร (應期)', icon: '◈' },
 ];
 
 const RULE_LEVEL_STYLE: Record<
   FlyingRuleHit['level'],
-  { label: string; badge: string; border: string }
+  { label: string; labelTh: string; badge: string; border: string }
 > = {
   auspicious: {
     label: '吉象',
+    labelTh: 'แรงหนุนดี',
     badge: 'text-emerald-400 bg-emerald-500/15 border-emerald-500/35',
     border: 'rgba(16,185,129,0.22)',
   },
   inauspicious: {
     label: '警示',
+    labelTh: 'ควรรอบคอบ',
     badge: 'text-rose-400 bg-rose-500/15 border-rose-500/35',
     border: 'rgba(244,63,94,0.22)',
   },
   neutral: {
     label: '中性',
+    labelTh: 'ข้อสังเกต',
     badge: 'text-sky-400 bg-sky-500/15 border-sky-500/35',
     border: 'rgba(56,189,248,0.22)',
   },
@@ -394,28 +415,28 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
 
       {/* 内容滚动区 */}
       <div className="p-3.5 space-y-4 max-h-[780px] overflow-y-auto">
-        {/* ==================== TAB 1: 八字盘 ==================== */}
+        {/* ==================== TAB 1: 八字盤 ==================== */}
         {activeTab === 'bazi' && (
           !bazi ? (
             <div className="py-12 text-center text-xs" style={{ color: 'var(--tx-3)' }}>
-              八字排盘计算中…
+              {isTh ? 'กำลังคำนวณผังปาจื้อ (八字)…' : '八字排盤計算中…'}
             </div>
           ) : (
             <div className="space-y-4">
-              {/* 日主与起运概览 */}
+              {/* 日主與起運概覽 */}
               <div
-                className="rounded-lg p-3 flex items-center justify-between"
+                className="rounded-lg p-3 flex items-center justify-between gap-2"
                 style={{
                   background: 'var(--bg-1)',
                   border: '1px solid var(--bdr)',
                 }}
               >
-                <div>
+                <div className="min-w-0">
                   <div className="text-[10px]" style={{ color: 'var(--tx-3)' }}>
-                    日主元神 · {bazi.daYun.yinYangGender}
-                    {bazi.daYun.isForward ? '顺排' : '逆排'}
+                    {isTh ? 'ดิถีหลัก (日主) · ' : '日主元神 · '}
+                    {toTraditionalGenderDir(bazi.daYun.yinYangGender, bazi.daYun.isForward, isTh)}
                   </div>
-                  <div className="flex items-center gap-2 mt-0.5">
+                  <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                     <span
                       className="text-base font-bold"
                       style={{ color: 'var(--ac)' }}
@@ -423,6 +444,11 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                       {bazi.dayMaster}
                       {bazi.dayMasterElement}命
                     </span>
+                    {isTh && DAY_MASTER_THAI[bazi.dayMaster] && (
+                      <span className="text-[11px] font-medium" style={{ color: 'var(--tx-1)' }}>
+                        {DAY_MASTER_THAI[bazi.dayMaster].label}
+                      </span>
+                    )}
                     <span
                       className="text-[10px] px-1.5 py-0.5 rounded border"
                       style={{
@@ -430,34 +456,95 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                         color: 'var(--tx-2)',
                       }}
                     >
-                      {bazi.pillars.day.nayin?.name ?? ''}
+                      {isTh ? `納音: ${bazi.pillars.day.nayin?.name ?? ''}` : (bazi.pillars.day.nayin?.name ?? '')}
                     </span>
                   </div>
                 </div>
-                <div className="text-right">
+                <div className="text-right flex-shrink-0">
                   <div className="text-[10px]" style={{ color: 'var(--tx-3)' }}>
-                    起运信息
+                    {isTh ? 'จุดเริ่มรอบ 10 ปี (起運)' : '起運資訊'}
                   </div>
                   <div
                     className="text-[11px] font-medium"
                     style={{ color: 'var(--tx-1)' }}
                   >
-                    {bazi.daYun.startAge}虚岁 ({bazi.daYun.startYear}年)
+                    {isTh
+                      ? `อายุ ${bazi.daYun.startAge} ปี (${bazi.daYun.startYear} / พ.ศ.${bazi.daYun.startYear + 543})`
+                      : `${bazi.daYun.startAge}虛歲 (${bazi.daYun.startYear}年)`}
                   </div>
                   <div className="text-[9px]" style={{ color: 'var(--tx-3)' }}>
-                    出生后{bazi.daYun.startDetail.years}年
-                    {bazi.daYun.startDetail.months}月{bazi.daYun.startDetail.days}天交运
+                    {isTh
+                      ? `หลังเกิด ${bazi.daYun.startDetail.years} ปี ${bazi.daYun.startDetail.months} เดือน ${bazi.daYun.startDetail.days} วัน`
+                      : `出生後${bazi.daYun.startDetail.years}年${bazi.daYun.startDetail.months}月${bazi.daYun.startDetail.days}天交運`}
                   </div>
                 </div>
               </div>
 
-              {/* 四柱八字核心盘 */}
+              {/* 泰語自動白話總結說明卡（解決「只有中文八字盤沒有泰文解釋」） */}
+              {isTh && (() => {
+                const dmInfo = DAY_MASTER_THAI[bazi.dayMaster];
+                const els = (['木', '火', '土', '金', '水'] as FiveElement[]).map(el => ({
+                  el,
+                  count: fiveElementStats.counts[el],
+                  hidden: fiveElementStats.hiddenCounts[el],
+                }));
+                const sortedDesc = [...els].sort((a, b) => (b.count * 2 + b.hidden) - (a.count * 2 + a.hidden));
+                const strongest = sortedDesc[0];
+                const weakest = [...els].sort((a, b) => (a.count * 2 + a.hidden) - (b.count * 2 + b.hidden))[0];
+                const hitShenSha = shenShaItems.filter(s => s.hitPillars.length > 0);
+
+                return (
+                  <div
+                    className="rounded-xl p-3.5 space-y-2 text-[11px] leading-relaxed"
+                    style={{
+                      background: 'rgba(212,168,67,0.08)',
+                      border: '1px solid rgba(212,168,67,0.32)',
+                      color: 'var(--tx-2)',
+                    }}
+                  >
+                    <div className="text-xs font-bold" style={{ color: 'var(--ac)' }}>
+                      🇹🇭 สรุปคำอ่านผังปาจื้อ (八字) ของคุณ
+                    </div>
+                    {dmInfo && (
+                      <p>
+                        <strong style={{ color: 'var(--tx-0)' }}>• ดิถีหลัก {bazi.dayMaster}{bazi.dayMasterElement} ({dmInfo.label}):</strong>{' '}
+                        {dmInfo.desc}
+                      </p>
+                    )}
+                    <p>
+                      <strong style={{ color: 'var(--tx-0)' }}>• สมดุล 5 ธาตุ (五行):</strong>{' '}
+                      ธาตุที่เด่นสุดคือ <strong>{strongest.el} (ธาตุ{ELEMENT_THAI[strongest.el].name})</strong> ({strongest.count} ตัวบนผัง, ธาตุแฝง {strongest.hidden}) — {ELEMENT_THAI[strongest.el].tip} ส่วนธาตุที่น้อยที่สุดคือ{' '}
+                      <strong>{weakest.el} (ธาตุ{ELEMENT_THAI[weakest.el].name})</strong> ({weakest.count} ตัว, แฝง {weakest.hidden}) จึงควรเติมสมดุลด้าน{ELEMENT_THAI[weakest.el].tip}
+                    </p>
+                    {hitShenSha.length > 0 && (
+                      <p>
+                        <strong style={{ color: 'var(--tx-0)' }}>• ดาวเกื้อหนุนเด่นที่พบในผัง:</strong>{' '}
+                        {hitShenSha
+                          .map(s => {
+                            const info = SHENSHA_THAI[s.name];
+                            return info ? `${info.title} — ${info.desc}` : s.name;
+                          })
+                          .join(' ｜ ')}
+                      </p>
+                    )}
+                    <p className="text-[10px]" style={{ color: 'var(--tx-3)' }}>
+                      💡 หากต้องการคำอธิบายเจาะลึกเฉพาะคำถามของคุณ (การงาน การเงิน ความรัก สุขภาพ) ให้กดแท็บ <strong>「AI วิเคราะห์ดวง」</strong> ด้านบนได้เลยครับ
+                    </p>
+                  </div>
+                );
+              })()}
+
+              {/* 四柱八字核心盤 */}
               <div>
                 <div
-                  className="text-[10px] font-medium tracking-wider mb-2 flex items-center justify-between"
+                  className="text-[10px] font-medium tracking-wider mb-2 flex items-center justify-between gap-2 flex-wrap"
                   style={{ color: 'var(--tx-3)' }}
                 >
-                  <span>✦ 四柱八字（天干 / 地支 / 藏干 / 十神 / 十二长生）</span>
+                  <span>
+                    {isTh
+                      ? '✦ เสาทั้ง 4 ของปาจื้อ (四柱八字 · รันอักษรจีนแท้พร้อมคำแปล)'
+                      : '✦ 四柱八字（天干 / 地支 / 藏干 / 十神 / 十二長生）'}
+                  </span>
                   <span className="font-mono">{bazi.rawFourPillars.join(' ')}</span>
                 </div>
 
@@ -465,10 +552,12 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                   {pillarList.map((p) => {
                     const stemStyle = ELEMENT_COLORS[p.stemElement];
                     const branchStyle = ELEMENT_COLORS[p.branchElement];
+                    const tradTenGod = toTraditionalTenGod(p.stemTenGod);
+                    const thTenGod = TEN_GOD_THAI[p.stemTenGod]?.short;
                     return (
                       <div
                         key={p.key}
-                        className="rounded-lg p-2 flex flex-col items-center text-center"
+                        className="rounded-lg p-1.5 sm:p-2 flex flex-col items-center text-center min-w-0"
                         style={{
                           background: 'var(--bg-1)',
                           border:
@@ -478,14 +567,14 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                         }}
                       >
                         <div
-                          className="text-[9px] mb-1"
+                          className="text-[9px] mb-1 truncate max-w-full"
                           style={{ color: 'var(--tx-3)' }}
                         >
-                          {p.label}
+                          {isTh ? PILLAR_THAI[p.key].short : PILLAR_ZH_TRAD[p.key]}
                         </div>
 
                         <div
-                          className="text-[10px] font-medium px-1.5 py-0.5 rounded mb-1.5"
+                          className="text-[9.5px] font-medium px-1.5 py-0.5 rounded mb-1.5 leading-tight"
                           style={{
                             background:
                               p.stemTenGod === '日主'
@@ -497,7 +586,10 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                                 : 'var(--tx-2)',
                           }}
                         >
-                          {p.stemTenGod}
+                          <div>{tradTenGod}</div>
+                          {isTh && thTenGod && (
+                            <div className="text-[8px] opacity-80">{thTenGod}</div>
+                          )}
                         </div>
 
                         <div
@@ -507,7 +599,7 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                             {p.stem}
                           </span>
                           <span className="text-[8px] opacity-75 mt-0.5">
-                            {p.stemElement}
+                            {isTh ? `${p.stemElement}·${ELEMENT_THAI[p.stemElement].name}` : p.stemElement}
                           </span>
                         </div>
 
@@ -518,7 +610,7 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                             {p.branch}
                           </span>
                           <span className="text-[8px] opacity-75 mt-0.5">
-                            {p.branchElement}
+                            {isTh ? `${p.branchElement}·${ELEMENT_THAI[p.branchElement].name}` : p.branchElement}
                           </span>
                         </div>
 
@@ -527,30 +619,30 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                             className="text-[8px]"
                             style={{ color: 'var(--tx-3)' }}
                           >
-                            藏干·十神
+                            {isTh ? '藏干 (ธาตุแฝง)' : '藏干·十神'}
                           </div>
                           {p.hiddenStems.map((hs) => (
                             <div
                               key={`${p.key}-${hs.stem}-${hs.role}`}
-                              className="flex items-center justify-between text-[9px] px-1 rounded"
+                              className="flex items-center justify-between text-[8.5px] px-1 rounded gap-0.5"
                               style={{ background: 'rgba(0,0,0,0.12)' }}
                             >
                               <span className={ELEMENT_COLORS[hs.element].text}>
                                 {hs.stem}
-                                <span className="opacity-60 text-[8px]">
+                                <span className="opacity-60 text-[7.5px]">
                                   ({hs.roleLabel.slice(0, 1)})
                                 </span>
                               </span>
-                              <span style={{ color: 'var(--tx-2)' }}>
-                                {hs.tenGod}
+                              <span className="truncate" style={{ color: 'var(--tx-2)' }}>
+                                {toTraditionalTenGod(hs.tenGod)}
                               </span>
                             </div>
                           ))}
                         </div>
 
                         <div className="w-full mt-2 pt-1.5 border-t border-white/5 flex flex-col gap-0.5">
-                          <div className="flex items-center justify-between text-[9px]">
-                            <span style={{ color: 'var(--tx-3)' }}>长生</span>
+                          <div className="flex items-center justify-between text-[8.5px]">
+                            <span style={{ color: 'var(--tx-3)' }}>{isTh ? 'พลัง' : '長生'}</span>
                             <span
                               className="font-medium"
                               style={{ color: 'var(--tx-1)' }}
@@ -558,8 +650,8 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                               {p.diShi}
                             </span>
                           </div>
-                          <div className="flex items-center justify-between text-[9px]">
-                            <span style={{ color: 'var(--tx-3)' }}>纳音</span>
+                          <div className="flex items-center justify-between text-[8.5px]">
+                            <span style={{ color: 'var(--tx-3)' }}>{isTh ? '納音' : '納音'}</span>
                             <span
                               className="truncate max-w-[48px]"
                               style={{ color: 'var(--ac)' }}
@@ -586,8 +678,10 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                   className="text-[10px] font-medium tracking-wider flex items-center justify-between"
                   style={{ color: 'var(--tx-3)' }}
                 >
-                  <span>✦ 五行分布（四柱八字 / 支藏干）</span>
-                  <span>共 8 字</span>
+                  <span>
+                    {isTh ? '✦ สมดุล 5 ธาตุ (五行分布 · ผังหลัก / ธาตุแฝง)' : '✦ 五行分布（四柱八字 / 支藏干）'}
+                  </span>
+                  <span>{isTh ? 'รวม 8 ตัว' : '共 8 字'}</span>
                 </div>
                 <div className="space-y-1.5">
                   {(['木', '火', '土', '金', '水'] as FiveElement[]).map((el) => {
@@ -597,7 +691,9 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                     const style = ELEMENT_COLORS[el];
                     return (
                       <div key={el} className="flex items-center gap-2 text-[10px]">
-                        <span className={`w-5 font-bold ${style.text}`}>{el}</span>
+                        <span className={`w-12 font-bold ${style.text}`}>
+                          {isTh ? `${el} ${ELEMENT_THAI[el].name}` : el}
+                        </span>
                         <div
                           className="flex-1 h-2 rounded-full overflow-hidden"
                           style={{ background: 'rgba(128,128,128,0.15)' }}
@@ -611,10 +707,10 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                           />
                         </div>
                         <span
-                          className="w-24 text-right font-mono text-[9px]"
+                          className="w-28 text-right font-mono text-[9px]"
                           style={{ color: 'var(--tx-2)' }}
                         >
-                          {count}字 (藏干{hiddenCount})
+                          {isTh ? `${count} (แฝง ${hiddenCount})` : `${count}字 (藏干${hiddenCount})`}
                         </span>
                       </div>
                     );
@@ -622,7 +718,7 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                 </div>
               </div>
 
-              {/* 神煞汇总 */}
+              {/* 神煞彙總 */}
               <div
                 className="rounded-lg p-3 space-y-2"
                 style={{
@@ -634,15 +730,19 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                   className="text-[10px] font-medium tracking-wider"
                   style={{ color: 'var(--tx-3)' }}
                 >
-                  ✦ 核心神煞（天乙贵人 / 文昌 / 驿马 / 桃花 / 羊刃）
+                  {isTh
+                    ? '✦ ดาวเกื้อหนุนและดาวสำคัญ (核心神煞 · ผู้ใหญ่/ปัญญา/เดินทาง/เสน่ห์)'
+                    : '✦ 核心神煞（天乙貴人 / 文昌 / 驛馬 / 桃花 / 羊刃）'}
                 </div>
                 <div className="grid grid-cols-1 gap-1.5">
                   {shenShaItems.map((item) => {
                     const hasHit = item.hitPillars.length > 0;
+                    const thInfo = SHENSHA_THAI[item.name];
+                    const tradName = SHENSHA_ZH_TRAD[item.name] ?? item.name;
                     return (
                       <div
                         key={item.name}
-                        className="flex items-center justify-between text-[10px] px-2.5 py-1.5 rounded"
+                        className="flex flex-col gap-1 text-[10px] px-2.5 py-2 rounded"
                         style={{
                           background: hasHit
                             ? 'rgba(212,168,67,0.08)'
@@ -652,52 +752,61 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                             : '1px solid var(--bdr)',
                         }}
                       >
-                        <div className="flex items-center gap-2">
-                          <span
-                            className="font-medium"
-                            style={{
-                              color: hasHit ? 'var(--ac)' : 'var(--tx-2)',
-                            }}
-                          >
-                            {item.name}
-                          </span>
-                          <span
-                            className="text-[9px]"
-                            style={{ color: 'var(--tx-3)' }}
-                          >
-                            查见 [{item.targetBranches.join('、')}]
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          {hasHit ? (
-                            item.hitPillars.map((pk) => (
-                              <span
-                                key={pk}
-                                className="text-[9px] px-1.5 py-0.5 rounded font-medium"
-                                style={{
-                                  background: 'rgba(212,168,67,0.18)',
-                                  color: 'var(--ac)',
-                                }}
-                              >
-                                入{PILLAR_LABELS[pk]}
-                              </span>
-                            ))
-                          ) : (
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span
+                              className="font-semibold"
+                              style={{
+                                color: hasHit ? 'var(--ac)' : 'var(--tx-2)',
+                              }}
+                            >
+                              {isTh && thInfo ? thInfo.title : tradName}
+                            </span>
                             <span
                               className="text-[9px]"
                               style={{ color: 'var(--tx-3)' }}
                             >
-                              原局未见
+                              {isTh
+                                ? `ดูนักษัตร [${item.targetBranches.join('、')}]`
+                                : `查見 [${item.targetBranches.join('、')}]`}
                             </span>
-                          )}
+                          </div>
+                          <div className="flex items-center gap-1 flex-wrap">
+                            {hasHit ? (
+                              item.hitPillars.map((pk) => (
+                                <span
+                                  key={pk}
+                                  className="text-[9px] px-1.5 py-0.5 rounded font-medium"
+                                  style={{
+                                    background: 'rgba(212,168,67,0.18)',
+                                    color: 'var(--ac)',
+                                  }}
+                                >
+                                  {isTh ? `พบที่${PILLAR_THAI[pk].short}` : `入${PILLAR_ZH_TRAD[pk]}`}
+                                </span>
+                              ))
+                            ) : (
+                              <span
+                                className="text-[9px]"
+                                style={{ color: 'var(--tx-3)' }}
+                              >
+                                {isTh ? 'ไม่พบในผังตั้งต้น' : '原局未見'}
+                              </span>
+                            )}
+                          </div>
                         </div>
+                        {isTh && thInfo && (
+                          <div className="text-[9.5px] leading-snug" style={{ color: 'var(--tx-3)' }}>
+                            {thInfo.desc}
+                          </div>
+                        )}
                       </div>
                     );
                   })}
                 </div>
               </div>
 
-              {/* 大运十步 */}
+              {/* 大運十步 */}
               <div
                 className="rounded-lg p-3 space-y-2"
                 style={{
@@ -709,8 +818,8 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                   className="text-[10px] font-medium tracking-wider flex items-center justify-between"
                   style={{ color: 'var(--tx-3)' }}
                 >
-                  <span>✦ 大运十步（每步十年）</span>
-                  <span>基准年：{bazi.referenceYear}</span>
+                  <span>{isTh ? '✦ รอบใหญ่ 10 ปี (大運 · ขั้นละ 10 ปี)' : '✦ 大運十步（每步十年）'}</span>
+                  <span>{isTh ? `ปีอ้างอิง: ${bazi.referenceYear}` : `基準年：${bazi.referenceYear}`}</span>
                 </div>
                 <div className="grid grid-cols-5 gap-1.5">
                   {bazi.daYun.steps.map((step) => {
@@ -734,7 +843,7 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                           className="text-[8px] font-mono"
                           style={{ color: 'var(--tx-3)' }}
                         >
-                          {step.startAge}–{step.endAge}岁
+                          {step.startAge}–{step.endAge}{isTh ? ' ปี' : '歲'}
                         </div>
                         <div
                           className="text-xs font-bold my-0.5"
@@ -748,7 +857,7 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                           className="text-[8px]"
                           style={{ color: 'var(--tx-2)' }}
                         >
-                          {step.stemTenGod} · {step.diShi}
+                          {toTraditionalTenGod(step.stemTenGod)} · {step.diShi}
                         </div>
                         <div
                           className="text-[8px] font-mono opacity-70"
@@ -762,7 +871,7 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                 </div>
               </div>
 
-              {/* 流年前后 5 年（共 11 年） */}
+              {/* 流年前後 5 年（共 11 年） */}
               <div
                 className="rounded-lg p-3 space-y-2"
                 style={{
@@ -771,26 +880,26 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                 }}
               >
                 <div
-                  className="text-[10px] font-medium tracking-wider flex items-center justify-between"
+                  className="text-[10px] font-medium tracking-wider flex items-center justify-between gap-2"
                   style={{ color: 'var(--tx-3)' }}
                 >
-                  <span>✦ 流年序列（前后 5 年）</span>
+                  <span>{isTh ? '✦ ลำดับปีจร (流年 · ก่อน/หลัง 5 ปี)' : '✦ 流年序列（前後 5 年）'}</span>
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
                       onClick={() => setActiveYear((y) => y - 1)}
-                      className="px-1.5 py-0.5 rounded text-[9px] border"
+                      className="px-1.5 py-0.5 rounded text-[9px] border cursor-pointer"
                       style={{ borderColor: 'var(--bdr-med)', color: 'var(--tx-2)' }}
                     >
-                      ‹ 上一年
+                      {isTh ? '‹ ปีก่อน' : '‹ 上一年'}
                     </button>
                     <button
                       type="button"
                       onClick={() => setActiveYear((y) => y + 1)}
-                      className="px-1.5 py-0.5 rounded text-[9px] border"
+                      className="px-1.5 py-0.5 rounded text-[9px] border cursor-pointer"
                       style={{ borderColor: 'var(--bdr-med)', color: 'var(--tx-2)' }}
                     >
-                      下一年 ›
+                      {isTh ? 'ปีถัดไป ›' : '下一年 ›'}
                     </button>
                   </div>
                 </div>
@@ -816,13 +925,13 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                             color: ln.isReferenceYear ? 'var(--ac)' : 'var(--tx-1)',
                           }}
                         >
-                          {ln.year}年
+                          {isTh ? `${ln.year} (พ.ศ.${ln.year + 543})` : `${ln.year}年`}
                         </span>
                         <span
                           className="text-[9px] font-mono"
                           style={{ color: 'var(--tx-3)' }}
                         >
-                          ({ln.age}岁)
+                          ({ln.age}{isTh ? ' ปี' : '歲'})
                         </span>
                         <span
                           className="font-bold"
@@ -833,10 +942,10 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                           {ln.ganZhi}
                         </span>
                       </div>
-                      <div className="flex items-center gap-2 text-[9px]">
-                        <span style={{ color: 'var(--tx-2)' }}>{ln.stemTenGod}</span>
+                      <div className="flex items-center gap-1.5 text-[9px]">
+                        <span style={{ color: 'var(--tx-2)' }}>{toTraditionalTenGod(ln.stemTenGod)}</span>
                         <span style={{ color: 'var(--tx-3)' }}>·</span>
-                        <span style={{ color: 'var(--tx-2)' }}>长生:{ln.diShi}</span>
+                        <span style={{ color: 'var(--tx-2)' }}>{ln.diShi}</span>
                         {ln.nayin && (
                           <span
                             className="px-1 rounded"
@@ -857,15 +966,29 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
           )
         )}
 
-        {/* ==================== TAB 2: 磁场化 ==================== */}
+        {/* ==================== TAB 2: 磁場化 ==================== */}
         {activeTab === 'magnetic' && (
           !magneticField ? (
             <div className="py-12 text-center text-xs" style={{ color: 'var(--tx-3)' }}>
-              磁场化矩阵计算中…
+              {isTh ? 'กำลังคำนวณสนามพลัง 三飛四化…' : '磁場化矩陣計算中…'}
             </div>
           ) : (
             <div className="space-y-4">
-              {/* 大限与流年切换控制器 */}
+              {isTh && (
+                <div
+                  className="rounded-xl p-3 text-[11px] leading-relaxed"
+                  style={{
+                    background: 'rgba(212,168,67,0.08)',
+                    border: '1px solid rgba(212,168,67,0.30)',
+                    color: 'var(--tx-2)',
+                  }}
+                >
+                  <strong style={{ color: 'var(--ac)' }}>🇹🇭 วิธีอ่านแท็บสนามพลัง (三飛四化):</strong>{' '}
+                  แถบสีเขียว (+) คือเรือนที่มีแรงหนุนและโอกาส (化祿 ฮว่าลู่) แถบสีแดง (-) คือจุดทดสอบและแรงกดดันที่ต้องตั้งสติรอบคอบ (化忌 ฮว่าจี้) ชื่อเรือนและดาวคงอักษรจีนแท้ตามสูตรต้นฉบับครับ
+                </div>
+              )}
+
+              {/* 大限與流年切換控制器 */}
               <div
                 className="rounded-lg p-2.5 space-y-2"
                 style={{
@@ -875,22 +998,24 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
               >
                 <div className="flex items-center justify-between text-[10px]">
                   <span style={{ color: 'var(--tx-3)' }}>
-                    ✦ 运限叠盘控制（切换大限实时更新净权重与轨迹）
+                    {isTh
+                      ? '✦ เลือกรอบ 10 ปี (大限) และปีจรเพื่อดูพลังสุทธิ'
+                      : '✦ 運限疊盤控制（切換大限即時更新淨權重與軌跡）'}
                   </span>
                   <div className="flex items-center gap-1 font-mono">
                     <button
                       type="button"
                       onClick={() => setActiveYear((y) => y - 1)}
-                      className="px-1.5 py-0.5 rounded border text-[9px]"
+                      className="px-1.5 py-0.5 rounded border text-[9px] cursor-pointer"
                       style={{ borderColor: 'var(--bdr-med)', color: 'var(--tx-2)' }}
                     >
                       ‹
                     </button>
-                    <span style={{ color: 'var(--ac)' }}>{activeYear}年</span>
+                    <span style={{ color: 'var(--ac)' }}>{isTh ? activeYear : `${activeYear}年`}</span>
                     <button
                       type="button"
                       onClick={() => setActiveYear((y) => y + 1)}
-                      className="px-1.5 py-0.5 rounded border text-[9px]"
+                      className="px-1.5 py-0.5 rounded border text-[9px] cursor-pointer"
                       style={{ borderColor: 'var(--bdr-med)', color: 'var(--tx-2)' }}
                     >
                       ›
@@ -905,7 +1030,7 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                         key={`${dx.palaceBranch}-${dx.startAge}`}
                         type="button"
                         onClick={() => setDaXianIndex(idx)}
-                        className="py-1 px-1.5 rounded text-[9px] transition-all text-center truncate"
+                        className="py-1 px-1.5 rounded text-[9px] transition-all text-center truncate cursor-pointer"
                         style={{
                           background: isSelected
                             ? 'rgba(147,51,234,0.18)'
@@ -923,7 +1048,7 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                 </div>
               </div>
 
-              {/* 1. 来因宫 + 使命群组 */}
+              {/* 1. 來因宮 + 使命群組 */}
               <div
                 className="rounded-lg p-3 space-y-2"
                 style={{
@@ -932,10 +1057,10 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                 }}
               >
                 <div
-                  className="text-[10px] font-medium tracking-wider flex items-center justify-between"
+                  className="text-[10px] font-medium tracking-wider flex items-center justify-between gap-2 flex-wrap"
                   style={{ color: 'var(--tx-3)' }}
                 >
-                  <span>✦ 来因宫与使命群组（体）</span>
+                  <span>{isTh ? '✦ เรือนต้นเหตุของชีวิต (來因宮)' : '✦ 來因宮與使命群組（體）'}</span>
                   <span
                     className="px-2 py-0.5 rounded-full text-[9px] font-medium"
                     style={{
@@ -950,12 +1075,16 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                     }}
                   >
                     {magneticField.body.laiYin.domainType === 'inner'
-                      ? '内六宫 · 自立格（体）'
-                      : '外六宫 · 他立格（用）'}
+                      ? isTh
+                        ? 'เรือนภายใน · พึ่งพาตนเอง (自立格)'
+                        : '內六宮 · 自立格（體）'
+                      : isTh
+                        ? 'เรือนภายนอก · เชื่อมโยงผู้คน (他立格)'
+                        : '外六宮 · 他立格（用）'}
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
                   <div>
                     <span
                       className="text-base font-bold"
@@ -972,7 +1101,7 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                     </span>
                   </div>
                   <div className="text-[10px]" style={{ color: 'var(--tx-2)' }}>
-                    对宫投射：
+                    {isTh ? 'เรือนตรงข้าม: ' : '對宮投射：'}
                     <span className="font-medium" style={{ color: 'var(--tx-1)' }}>
                       {magneticField.body.laiYin.oppositePalace.palaceName}(
                       {magneticField.body.laiYin.oppositePalace.branchName})
@@ -981,11 +1110,11 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                 </div>
 
                 <div
-                  className="text-[10px] pt-1.5 border-t flex items-center justify-between"
+                  className="text-[10px] pt-1.5 border-t flex items-center justify-between gap-2 flex-wrap"
                   style={{ borderColor: 'var(--bdr)', color: 'var(--tx-2)' }}
                 >
-                  <span>三合使命群组：</span>
-                  <div className="flex items-center gap-1">
+                  <span>{isTh ? 'กลุ่มเรือนสามเหลี่ยม (三合):' : '三合使命群組：'}</span>
+                  <div className="flex items-center gap-1 flex-wrap">
                     {magneticField.body.laiYin.sanHePalaces.map((p) => (
                       <span
                         key={p.branch}
@@ -1002,7 +1131,7 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                 </div>
               </div>
 
-              {/* 2. 生年四化四颗星落点 */}
+              {/* 2. 生年四化四顆星落點 */}
               <div
                 className="rounded-lg p-3 space-y-2"
                 style={{
@@ -1014,11 +1143,14 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                   className="text-[10px] font-medium tracking-wider"
                   style={{ color: 'var(--tx-3)' }}
                 >
-                  ✦ 生年四化落点（{magneticField.body.birthYearStemName}干四化）
+                  {isTh
+                    ? `✦ ตำแหน่ง 4 พลังปีเกิด (生年四化 · ${magneticField.body.birthYearStemName}干)`
+                    : `✦ 生年四化落點（${magneticField.body.birthYearStemName}干四化）`}
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   {(['禄', '权', '科', '忌'] as const).map((sh) => {
                     const landing = magneticField.body.natalSihua[sh];
+                    const meta = SIHUA_THAI_META[sh];
                     const badgeColors: Record<typeof sh, string> = {
                       禄: 'text-emerald-400 border-emerald-500/35 bg-emerald-500/10',
                       权: 'text-blue-400 border-blue-500/35 bg-blue-500/10',
@@ -1034,11 +1166,11 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                           borderColor: 'var(--bdr)',
                         }}
                       >
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between gap-1">
                           <span
                             className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${badgeColors[sh]}`}
                           >
-                            生年化{sh}
+                            {isTh ? `化${meta.trad} (${meta.phonetic})` : `生年化${meta.trad}`}
                           </span>
                           <span
                             className="text-[9px] px-1 rounded"
@@ -1053,7 +1185,7 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                                   : 'var(--tx-3)',
                             }}
                           >
-                            {landing.domainType === 'inner' ? '内宫' : '外宫'}
+                            {landing.domainType === 'inner' ? (isTh ? 'ใน' : '內宮') : isTh ? 'นอก' : '外宮'}
                           </span>
                         </div>
                         <div className="flex items-baseline justify-between mt-0.5">
@@ -1070,9 +1202,14 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                             {landing.palaceName}({landing.branchName})
                           </span>
                         </div>
+                        {isTh && (
+                          <div className="text-[9px] leading-snug" style={{ color: 'var(--tx-3)' }}>
+                            {meta.meaning}
+                          </div>
+                        )}
                         {landing.hasSelfSihua && (
                           <div className="text-[9px] text-rose-400 font-medium">
-                            ⚠ 同星离心自化（能量耗散）
+                            {isTh ? '⚠ พลังกระจายออกเอง (自化)' : '⚠ 同星離心自化（能量耗散）'}
                           </div>
                         )}
                       </div>
@@ -1081,7 +1218,7 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                 </div>
               </div>
 
-              {/* 3. 12 宫净权重热力条（正绿负红） */}
+              {/* 3. 12 宮淨權重熱力條 */}
               <div
                 className="rounded-lg p-3 space-y-2.5"
                 style={{
@@ -1089,25 +1226,26 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                   border: '1px solid var(--bdr)',
                 }}
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
                   <span
                     className="text-[10px] font-medium tracking-wider"
                     style={{ color: 'var(--tx-3)' }}
                   >
-                    ✦ 12 宫净权重热力条（正绿 / 负红）
+                    {isTh ? '✦ น้ำหนักพลังสุทธิ 12 เรือน (เขียวดี / แดงระวัง)' : '✦ 12 宮淨權重熱力條（正綠 / 負紅）'}
                   </span>
                   <span
                     className="text-[9px] font-mono"
                     style={{ color: 'var(--ac)' }}
                   >
-                    主轨:{magneticField.dualTrack.flyingMatrixScore} | 底盘:
-                    {magneticField.dualTrack.sanheBackgroundScore}
+                    {isTh
+                      ? `แกนหลัก:${magneticField.dualTrack.flyingMatrixScore} | ฐาน:${magneticField.dualTrack.sanheBackgroundScore}`
+                      : `主軌:${magneticField.dualTrack.flyingMatrixScore} | 底盤:${magneticField.dualTrack.sanheBackgroundScore}`}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <span className="text-[9px]" style={{ color: 'var(--tx-3)' }}>
-                    焦点宫位 Top 3：
+                    {isTh ? '3 เรือนเด่นสุด:' : '焦點宮位 Top 3：'}
                   </span>
                   {magneticField.dualTrack.topResonancePalaces.map((tp, idx) => (
                     <span
@@ -1267,13 +1405,13 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                     className="text-[10px] font-medium tracking-wider"
                     style={{ color: 'var(--tx-3)' }}
                   >
-                    ✦ 禄随忌走轨迹（按 relation 强度排序，同宫最上）
+                    {isTh ? '✦ เส้นทาง 祿隨忌走 (โอกาสกับบททดสอบ)' : '✦ 祿隨忌走軌跡（按強度排序，同宮最上）'}
                   </span>
                   <span
                     className="text-[9px] font-mono"
                     style={{ color: 'var(--tx-3)' }}
                   >
-                    共 {sortedVectors.length} 条
+                    {isTh ? `รวม ${sortedVectors.length} เส้น` : `共 ${sortedVectors.length} 條`}
                   </span>
                 </div>
 
@@ -1293,7 +1431,7 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                               : '1px solid var(--bdr)',
                         }}
                       >
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between gap-1 flex-wrap">
                           <div className="flex items-center gap-1.5">
                             <span
                               className="text-[9px] px-1.5 py-0.5 rounded font-medium"
@@ -1302,7 +1440,7 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                                 color: 'var(--ac)',
                               }}
                             >
-                              {VECTOR_LEVEL_LABELS[vec.level]}
+                              {isTh ? VECTOR_LEVEL_LABELS[vec.level].th : VECTOR_LEVEL_LABELS[vec.level].zh}
                             </span>
                             <span
                               className="font-semibold"
@@ -1315,13 +1453,13 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                           <span
                             className={`text-[9px] px-1.5 py-0.5 rounded border font-medium ${relMeta.badgeClass}`}
                           >
-                            {relMeta.label} · {strength}
+                            {isTh ? relMeta.labelTh : relMeta.label} · {strength}
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-1.5 text-[10px] pt-0.5">
+                        <div className="flex items-center gap-1.5 text-[10px] pt-0.5 flex-wrap">
                           <span className="text-emerald-400 font-medium">
-                            {vec.luStar}禄 → {vec.luTargetPalace}
+                            {vec.luStar}祿 → {vec.luTargetPalace}
                           </span>
                           <span style={{ color: 'var(--tx-3)' }}>➔</span>
                           <span className="text-rose-400 font-medium">
@@ -1344,15 +1482,29 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
           )
         )}
 
-        {/* ==================== TAB 3: 命中规则 ==================== */}
+        {/* ==================== TAB 3: 命中規則 ==================== */}
         {activeTab === 'rules' && (
           !magneticField ? (
             <div className="py-12 text-center text-xs" style={{ color: 'var(--tx-3)' }}>
-              规则扫描计算中…
+              {isTh ? 'กำลังตรวจสอบกติกาในผังดวง…' : '規則掃描計算中…'}
             </div>
           ) : (
             <div className="space-y-4">
-              {/* 命中统计总览 */}
+              {isTh && (
+                <div
+                  className="rounded-xl p-3 text-[11px] leading-relaxed"
+                  style={{
+                    background: 'rgba(212,168,67,0.08)',
+                    border: '1px solid rgba(212,168,67,0.30)',
+                    color: 'var(--tx-2)',
+                  }}
+                >
+                  <strong style={{ color: 'var(--ac)' }}>🇹🇭 กติกาที่ตรวจพบในผังดวงของคุณ:</strong>{' '}
+                  ด้านล่างคือรูปแบบพลังงานจากคลังกติกาโหราศาสตร์จีนแท้ (คงข้อความต้นฉบับจีนเพื่อให้ตรวจสอบได้ตรงสูตร) แนะนำให้กดแท็บ <strong>「AI วิเคราะห์ดวง」</strong> เพื่อฟังคำแปลภาษาไทยที่เข้ากับสถานการณ์จริงของคุณครับ
+                </div>
+              )}
+
+              {/* 命中統計總覽 */}
               <div
                 className="rounded-lg p-3 flex items-center justify-between"
                 style={{
@@ -1362,15 +1514,17 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
               >
                 <div>
                   <div className="text-[10px]" style={{ color: 'var(--tx-3)' }}>
-                    飞星规则引擎（8大人生领域 · 43条规则库）
+                    {isTh ? 'ระบบตรวจกติกา 8 ด้านชีวิต (43 กติกา)' : '飛星規則引擎（8 大人生領域 · 43 條規則庫）'}
                   </div>
                   <div className="text-xs font-bold mt-0.5" style={{ color: 'var(--ac)' }}>
-                    当前命盘命中 {magneticField.dualTrack.flyingRuleHits.length} 条规则
+                    {isTh
+                      ? `ผังดวงนี้ตรงกติกาทั้งหมด ${magneticField.dualTrack.flyingRuleHits.length} ข้อ`
+                      : `當前命盤命中 ${magneticField.dualTrack.flyingRuleHits.length} 條規則`}
                   </div>
                 </div>
                 <div className="text-right">
                   <div className="text-[10px]" style={{ color: 'var(--tx-3)' }}>
-                    规则修正总权重
+                    {isTh ? 'คะแนนปรับรวม' : '規則修正總權重'}
                   </div>
                   {(() => {
                     const totalDelta =
@@ -1398,7 +1552,7 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                 </div>
               </div>
 
-              {/* 按 7 大领域分组显示 */}
+              {/* 按 8 大領域分組顯示 */}
               <div className="space-y-3">
                 {groupedRules.map((group) => (
                   <div
@@ -1416,7 +1570,7 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                           className="text-[11px] font-semibold"
                           style={{ color: 'var(--tx-1)' }}
                         >
-                          {group.label}
+                          {isTh ? group.labelTh : group.label}
                         </span>
                       </div>
                       <span
@@ -1430,7 +1584,7 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                             group.hits.length > 0 ? 'var(--ac)' : 'var(--tx-3)',
                         }}
                       >
-                        {group.hits.length} 条命中
+                        {isTh ? `พบ ${group.hits.length} ข้อ` : `${group.hits.length} 條命中`}
                       </span>
                     </div>
 
@@ -1439,7 +1593,7 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                         className="text-[10px] py-1"
                         style={{ color: 'var(--tx-3)' }}
                       >
-                        此领域未触发显著冲突或特殊飞化图案
+                        {isTh ? 'ด้านนี้ไม่มีจุดขัดแย้งรุนแรงหรือรูปแบบพิเศษ' : '此領域未觸發顯著衝突或特殊飛化圖案'}
                       </div>
                     ) : (
                       <div className="space-y-2">
@@ -1459,7 +1613,7 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                                   <span
                                     className={`text-[9px] px-1.5 py-0.5 rounded border font-medium flex-shrink-0 ${lvStyle.badge}`}
                                   >
-                                    {lvStyle.label}
+                                    {isTh ? lvStyle.labelTh : lvStyle.label}
                                   </span>
                                   <span
                                     className="text-[11px] font-semibold truncate"
