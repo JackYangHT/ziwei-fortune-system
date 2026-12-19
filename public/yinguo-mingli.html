@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="因果命理">
 <style>
 :root{
+  color-scheme:dark;
   --bg:#0b0d12; --bg2:#12151d; --card:#161a24; --line:#262b38; --ink:#ece6d6; --mute:#9a9484;
   --gold:#d6ab4e; --gold2:#f1d48a; --accent:#d6ab4e;
   --wood:#4fae7c; --fire:#e2594f; --earth:#c99a3b; --metal:#c8cbd6; --water:#4a86e0;
@@ -19,6 +20,7 @@
   --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei","Noto Sans Thai",sans-serif;
 }
 :root[data-theme="light"]{
+  color-scheme:light;
   --bg:#f4efe4; --bg2:#ebe4d4; --card:#fffaf0; --line:#ddd3bd; --ink:#2a2418; --mute:#7b7160;
   --gold:#a87a1c; --gold2:#7a5610; --metal:#8b8f9c;
 }
@@ -69,8 +71,11 @@ h3{font-family:var(--serif);font-size:17px;margin:20px 0 10px;color:var(--gold)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .f{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--mute)}
-.f input,.f select,.f textarea{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px;outline:none}
+.f input,.f select,.f textarea{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px;outline:none;width:100%;min-width:0}
 .f input:focus,.f select:focus,.f textarea:focus{border-color:var(--gold)}
+.ymd{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:8px}
+.hm{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ymd select,.hm select{padding:10px 8px}
 .hint{font-size:12px;color:var(--mute)}
 .btn{border:0;border-radius:12px;padding:12px 18px;font-weight:700;cursor:pointer;background:linear-gradient(135deg,var(--gold),#b8862b);color:#1a1408;letter-spacing:.05em}
 .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:500}
@@ -195,8 +200,24 @@ footer b{color:var(--gold)}
             <label><input type="radio" name="g" value="F"><span data-i="female"></span></label>
           </div>
         </div>
-        <label class="f"><span data-i="fDate"></span><input id="iDate" type="date" min="1900-01-01" max="2100-12-31"></label>
-        <label class="f"><span data-i="fTime"></span><input id="iTime" type="time"></label>
+        <div class="f">
+          <span data-i="fDate"></span>
+          <div class="ymd">
+            <select id="iYear" aria-label="出生年份"></select>
+            <select id="iMonth" aria-label="出生月份"></select>
+            <select id="iDay" aria-label="出生日期"></select>
+          </div>
+          <input id="iDateText" type="text" inputmode="numeric" autocomplete="off" placeholder="或直接輸入，例：1988-05-15 或 19880515">
+          <input id="iDate" type="hidden">
+        </div>
+        <div class="f">
+          <span data-i="fTime"></span>
+          <div class="hm">
+            <select id="iHour" aria-label="出生小時"></select>
+            <select id="iMin" aria-label="出生分鐘"></select>
+          </div>
+          <input id="iTime" type="hidden">
+        </div>
         <label class="f"><span data-i="fCity"></span><select id="iCity"></select></label>
         <label class="f" id="lonWrap" style="display:none"><span data-i="fLon"></span><input id="iLon" type="number" step="0.01" placeholder="121.56"></label>
         <label class="f"><span data-i="fZi"></span>
@@ -1267,6 +1288,8 @@ function pillarObj(ec,k){
 }
 async function doCalc(){
   const msg=$('#calcMsg'); msg.textContent='…';
+  if(!$('#iDate').value && $('#iDateText').value.trim()) syncDateFromText();
+  if(!$('#iTime').value && $('#iHour').value!=='') syncTimeFromSelects();
   const dv=$('#iDate').value, tv=$('#iTime').value;
   if(!dv||!tv){msg.textContent=state.lang==='th'?'กรุณากรอกวันและเวลาเกิด':'請填入出生日期與時間';return;}
   try{await loadCalc();}catch(e){msg.textContent=t('libFail');return;}
@@ -1438,11 +1461,91 @@ const scrollEnd=()=>{const m=$('#msgs');m.scrollTop=m.scrollHeight;};
 function autoGrow(){const a=$('#inp');a.style.height='auto';a.style.height=Math.min(a.scrollHeight,140)+'px';}
 
 /* ============ 介面 ============ */
+function daysInMonth(y,m){ return (!y||!m)?31:new Date(y,m,0).getDate(); }
+function populateDateTimePickers(){
+  const isTh=state.lang==='th';
+  const ySel=$('#iYear'), mSel=$('#iMonth'), dSel=$('#iDay'), hSel=$('#iHour'), miSel=$('#iMin');
+  const curY=ySel.value, curM=mSel.value, curD=dSel.value, curH=hSel.value, curMi=miSel.value;
+
+  let yHtml=`<option value="">${isTh?'ปี ค.ศ.':'年份'}</option>`;
+  for(let y=2030;y>=1900;y--) yHtml+=`<option value="${y}">${isTh?`${y} (พ.ศ.${y+543})`:`${y} 年`}</option>`;
+  ySel.innerHTML=yHtml; if(curY) ySel.value=curY;
+
+  let mHtml=`<option value="">${isTh?'เดือน':'月份'}</option>`;
+  for(let m=1;m<=12;m++) mHtml+=`<option value="${m}">${isTh?`เดือน ${m}`:`${m} 月`}</option>`;
+  mSel.innerHTML=mHtml; if(curM) mSel.value=curM;
+
+  const maxD=daysInMonth(+ySel.value,+mSel.value);
+  let dHtml=`<option value="">${isTh?'วันที่':'日期'}</option>`;
+  for(let d=1;d<=maxD;d++) dHtml+=`<option value="${d}">${isTh?`${d}`:`${d} 日`}</option>`;
+  dSel.innerHTML=dHtml; if(curD) dSel.value=String(Math.min(+curD,maxD));
+
+  let hHtml=`<option value="">${isTh?'ชั่วโมง':'小時'}</option>`;
+  for(let h=0;h<24;h++) hHtml+=`<option value="${pad(h)}">${isTh?`${pad(h)} น.`:`${pad(h)} 時`}</option>`;
+  hSel.innerHTML=hHtml; if(curH!=='') hSel.value=curH;
+
+  let miHtml=`<option value="">${isTh?'นาที':'分鐘'}</option>`;
+  for(let mi=0;mi<60;mi++) miHtml+=`<option value="${pad(mi)}">${isTh?`${pad(mi)} นาที`:`${pad(mi)} 分`}</option>`;
+  miSel.innerHTML=miHtml; if(curMi!=='') miSel.value=curMi;
+
+  $('#iDateText').placeholder=isTh?'หรือพิมพ์โดยตรง เช่น 1988-05-15 หรือ 19880515':'或直接輸入，例：1988-05-15 或 19880515';
+}
+function syncDateFromSelects(){
+  const y=+$('#iYear').value, m=+$('#iMonth').value;
+  const maxD=daysInMonth(y,m);
+  const dSel=$('#iDay'), prevD=dSel.value;
+  if(dSel.options.length-1!==maxD){
+    const isTh=state.lang==='th';
+    let dHtml=`<option value="">${isTh?'วันที่':'日期'}</option>`;
+    for(let d=1;d<=maxD;d++) dHtml+=`<option value="${d}">${isTh?`${d}`:`${d} 日`}</option>`;
+    dSel.innerHTML=dHtml;
+    if(prevD) dSel.value=String(Math.min(+prevD,maxD));
+  }
+  const d=+$('#iDay').value;
+  if(y&&m&&d){
+    const val=`${y}-${pad(m)}-${pad(d)}`;
+    $('#iDate').value=val;
+    $('#iDateText').value=val;
+  }else{
+    $('#iDate').value='';
+  }
+  previewSolar();
+}
+function syncDateFromText(){
+  const raw=$('#iDateText').value.trim();
+  let y=0,m=0,d=0;
+  const m8=raw.match(/^(\d{4})(\d{2})(\d{2})$/);
+  const ms=raw.match(/^(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})日?$/);
+  if(m8){y=+m8[1];m=+m8[2];d=+m8[3];}
+  else if(ms){y=+ms[1];m=+ms[2];d=+ms[3];}
+  if(y>=1900&&y<=2030&&m>=1&&m<=12&&d>=1&&d<=daysInMonth(y,m)){
+    $('#iYear').value=String(y);
+    $('#iMonth').value=String(m);
+    const maxD=daysInMonth(y,m);
+    if($('#iDay').options.length-1!==maxD) populateDateTimePickers();
+    $('#iYear').value=String(y);
+    $('#iMonth').value=String(m);
+    $('#iDay').value=String(d);
+    $('#iDate').value=`${y}-${pad(m)}-${pad(d)}`;
+    previewSolar();
+  }else if(!raw){
+    $('#iDate').value='';
+  }
+}
+function syncTimeFromSelects(){
+  const h=$('#iHour').value;
+  let mi=$('#iMin').value;
+  if(h!==''&&mi===''){mi='00';$('#iMin').value='00';}
+  $('#iTime').value=(h!==''&&mi!=='')?`${h}:${mi}`:'';
+  previewSolar();
+}
+
 function applyI18n(){
   document.documentElement.lang=state.lang==='th'?'th':'zh-Hant';
   $$('[data-i]').forEach(el=>{const v=t(el.dataset.i);if(typeof v==='string'){if(/<b>|<br>/.test(v))el.innerHTML=v;else el.textContent=v;}});
   $$('#langSeg button').forEach(b=>b.classList.toggle('on',b.dataset.l===state.lang));
   $('#lockBtn').textContent=state.lock.enabled?t('lockOff'):t('lockOn');
+  populateDateTimePickers();
   const sel=$('#iCity'), cur=sel.value;
   sel.innerHTML=CITIES.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join('')+`<option value="custom">${state.lang==='th'?'กำหนดเอง (ลองจิจูด)':'其他（自訂經度）'}</option>`;
   sel.value=cur||(state.lang==='th'?String(CITIES.findIndex(c=>c[0].includes('曼谷'))):'0');
@@ -1457,7 +1560,10 @@ function bind(){
   $$('#langSeg button').forEach(b=>b.onclick=async()=>{state.lang=b.dataset.l;await save();applyI18n();drawClock();renderChart();renderChat();});
   $('#themeBtn').onclick=async()=>{state.theme=state.theme==='dark'?'light':'dark';applyTheme();await save();};
   $('#iCity').onchange=()=>{$('#lonWrap').style.display=$('#iCity').value==='custom'?'':'none';previewSolar();};
-  ['#iDate','#iTime','#iLon','#iDst'].forEach(s=>$(s).addEventListener('input',previewSolar));
+  ['#iYear','#iMonth','#iDay'].forEach(s=>$(s).addEventListener('change',syncDateFromSelects));
+  $('#iDateText').addEventListener('input',syncDateFromText);
+  ['#iHour','#iMin'].forEach(s=>$(s).addEventListener('change',syncTimeFromSelects));
+  ['#iLon','#iDst'].forEach(s=>$(s).addEventListener('input',previewSolar));
   $('#calcBtn').onclick=doCalc;
   $('#sendBtn').onclick=()=>send($('#inp').value);
   $('#inp').addEventListener('input',autoGrow);
