@@ -17,6 +17,7 @@ import {
   HEMING_SCORE_CRITERIA,
 } from './ziwei/heming-knowledge';
 import { serializeCausalSupplementForPrompt } from './causal-prediction';
+import { computeHemingNayinPairing } from './bazi/nayin-pairing';
 
 export type AppLanguage = 'zh-TW' | 'th';
 
@@ -827,6 +828,10 @@ function serializeRenpanCompatibility(
 
   const bNatalIntoA = describeStemFlyingIntoChart(stemB, chartA, '甲方（你）');
   const aNatalIntoB = describeStemFlyingIntoChart(stemA, chartB, `乙方（你的${relationType}）`);
+  const nayinPairs = computeHemingNayinPairing(chartA, chartB);
+  const nayinPairLines = nayinPairs.map(
+    p => `  * **${p.labelZh}**：甲方【${p.gzA}・${p.nayinA.name}(${p.nayinA.el})】 × 乙方【${p.gzB}・${p.nayinB.name}(${p.nayinB.el})】 → **${p.relation.labelZh}**（${p.relation.detailZh}）`,
+  );
 
   const lines: string[] = [
     `### 【人盤合盤實算數據（天盤・地盤・人盤整合｜以甲方用戶本人「你」為中心）】`,
@@ -849,6 +854,9 @@ function serializeRenpanCompatibility(
     ...bNatalIntoA,
     `   - **甲方（你）生年四化飛入乙方（對方）的命盤**（你帶給對方的影響力與課題）：`,
     ...aNatalIntoB,
+    '',
+    `4. **【雙方五行納音配對（年命・日柱・命宮生剋，作氣象輔助不單獨下結論）】**`,
+    ...nayinPairLines,
   ];
 
   return lines.join('\n');

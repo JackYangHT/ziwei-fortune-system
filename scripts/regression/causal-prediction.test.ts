@@ -18,6 +18,9 @@ import {
 } from '../../lib/causal-prediction';
 import { buildInterpretChatMessages } from '../../lib/ai-client';
 import { formToBirthInfo, formToTrueSolarTime } from '../../lib/ziwei/share';
+import { BRANCH_HIDDEN_STEMS } from '../../lib/bazi/tables';
+import { computeBazi } from '../../lib/bazi/chart';
+import { computePersonalNayinPairing, computeHemingNayinPairing } from '../../lib/bazi/nayin-pairing';
 
 const chart = generateChart({
   name: '小明',
@@ -160,5 +163,15 @@ const nyTime = formToTrueSolarTime({
 assert.equal(nyTime.dayOffset, 0, '紐約 20:00 (UTC-5, -74.0°W) 當地真太陽時約 20:08，維持當日不跨日');
 assert.equal(nyTime.hour, 20);
 assert.equal(nyTime.branch, 10, '紐約 20:08 當地真太陽時應為戌時(10)');
+
+// 10. 驗證 lib/bazi/tables.ts 藏干與檔案一致（巳=丙戊庚），以及個人與合盤納音配對完整輸出
+assert.deepEqual([...BRANCH_HIDDEN_STEMS['巳']], ['丙', '戊', '庚'], '八字表巳藏干須為丙戊庚（對齊整合架構第二節）');
+const baziObj = computeBazi({ chart, gender: 'M', referenceYear: 2026 });
+const personalNy = computePersonalNayinPairing(baziObj, chart, new Date('2026-06-15T12:00:00'));
+assert.equal(personalNy.natalPillars.length, 3, '月/日/時三柱須與年命納音配對');
+assert.equal(personalNy.transitPairs.length, 5, '大運/大限宮/流年/流月/流日五層須與年命納音配對');
+const chart2 = generateChart({ year: 1992, month: 8, day: 20, hour: 4, gender: 'female', name: '乙方' });
+const hemingNy = computeHemingNayinPairing(chart, chart2);
+assert.equal(hemingNy.length, 3, '合盤須含年命、日柱、命宮三組納音配對');
 
 console.log('✅ causal-prediction.test.ts 全部驗證通過！');

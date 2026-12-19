@@ -63,11 +63,10 @@ export const STEM_YIN_YANG: Readonly<Record<HeavenlyStem, '阳' | '阴'>> = {
 };
 
 /**
- * 十二地支藏干表（顺序依次为：本气、中气、余气）
- * 来源：《渊海子平》地支藏干口诀 & lunar-javascript LunarUtil.ZHI_HIDE_GAN
- * 子藏癸水在其中，丑中己癸辛金同；寅藏甲木和丙戊，卯中乙木独相逢；
- * 辰藏戊乙及癸水，巳中丙火庚戊丛；午藏丁火并己土，未中己丁乙木宗；
- * 申藏庚金壬水戊，酉宫辛字独丰隆；戌藏戊土辛丁火，亥中壬甲是真踪。
+ * 十二地支藏干表（順序依次為：本氣、中氣、餘氣）
+ * 嚴格對齊《今生因果命理整合架構（完整版 v2）》第二節：
+ * 子(癸)｜丑(己癸辛)｜寅(甲丙戊)｜卯(乙)｜辰(戊乙癸)｜巳(丙戊庚)｜
+ * 午(丁己)｜未(己丁乙)｜申(庚壬戊)｜酉(辛)｜戌(戊辛丁)｜亥(壬甲)
  */
 export const BRANCH_HIDDEN_STEMS: Readonly<Record<EarthlyBranch, readonly HeavenlyStem[]>> = {
   '子': ['癸'],
@@ -75,7 +74,7 @@ export const BRANCH_HIDDEN_STEMS: Readonly<Record<EarthlyBranch, readonly Heaven
   '寅': ['甲', '丙', '戊'],
   '卯': ['乙'],
   '辰': ['戊', '乙', '癸'],
-  '巳': ['丙', '庚', '戊'],
+  '巳': ['丙', '戊', '庚'],
   '午': ['丁', '己'],
   '未': ['己', '丁', '乙'],
   '申': ['庚', '壬', '戊'],

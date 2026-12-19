@@ -8,6 +8,7 @@ import LanguageToggle from '@/components/LanguageToggle';
 import { useLanguage } from '@/components/LanguageProvider';
 import { formToBirthInfo } from '@/lib/ziwei/share';
 import { generateChart as buildChart } from '@/lib/ziwei/algorithm';
+import { computeHemingNayinPairing } from '@/lib/bazi/nayin-pairing';
 import type { BirthInfo, ZiweiChart } from '@/lib/ziwei/types';
 import { useTheme } from '@/components/ThemeProvider';
 import {
@@ -584,6 +585,59 @@ export default function HemingPage() {
             />
           </div>
         </div>
+
+        {/* ═══ 雙方五行納音配對（年命・日柱・命宮，起盤後即時呈現）══════════ */}
+        {chartA && chartB && (() => {
+          const pairs = computeHemingNayinPairing(chartA, chartB);
+          return (
+            <div
+              className="rounded-2xl p-4 sm:p-5 mb-5"
+              style={{ background: cardStyle.background, border: cardStyle.border }}
+            >
+              <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
+                <span style={{ fontSize: '11px', letterSpacing: '0.16em', color: 'var(--ac)', fontWeight: 600 }}>
+                  {isTh
+                    ? '✦ คู่ธาตุน่าอินของทั้งสองฝ่าย (雙方五行納音配對)'
+                    : '✦ 雙方五行納音配對（年命・日柱・命宮生剋）'}
+                </span>
+                <span style={{ fontSize: '10px', color: 'var(--tx-3)' }}>
+                  {isTh
+                    ? 'ใช้เสริมบรรยากาศการอยู่ร่วมกัน (ดูร่วมกับเรือนสัมพันธ์และ 四化)'
+                    : '氣象與氣質生剋輔助（不取代正五行與三飛四化）'}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                {pairs.map(row => (
+                  <div
+                    key={row.key}
+                    className="rounded-xl p-3 space-y-1.5"
+                    style={{
+                      background: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(255,250,238,0.85)',
+                      border: '1px solid var(--bdr)',
+                    }}
+                  >
+                    <div className="text-[10.5px] font-semibold" style={{ color: 'var(--tx-2)' }}>
+                      {isTh ? row.labelTh : row.labelZh}
+                    </div>
+                    <div className="text-xs font-bold flex items-center gap-1.5 flex-wrap" style={{ color: 'var(--tx-0)' }}>
+                      <span style={{ color: 'var(--ac)' }}>{row.gzA} {row.nayinA.name}</span>
+                      <span style={{ color: 'var(--tx-3)' }}>×</span>
+                      <span style={{ color: 'var(--ac)' }}>{row.gzB} {row.nayinB.name}</span>
+                    </div>
+                    <div>
+                      <span className={`inline-block text-[9.5px] px-2 py-0.5 rounded border font-medium ${row.relation.badgeClass}`}>
+                        {isTh ? row.relation.labelTh : row.relation.labelZh}
+                      </span>
+                    </div>
+                    <p className="text-[10px] leading-relaxed" style={{ color: 'var(--tx-3)' }}>
+                      {isTh ? row.relation.detailTh : row.relation.detailZh}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* ═══ 大合盤分析與多輪對話框（視覺中心，始終顯示）════════════════ */}
         <div

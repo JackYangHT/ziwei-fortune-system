@@ -20,6 +20,7 @@ import {
   localizeFlyingRule,
   localizePalaceName,
 } from '@/lib/i18n/rules-i18n';
+import { computePersonalNayinPairing } from '@/lib/bazi/nayin-pairing';
 import CausalBedtimeTab from './CausalBedtimeTab';
 import { computeBazi } from '@/lib/bazi/chart';
 import type { FiveElement } from '@/lib/bazi/classical-tables';
@@ -354,6 +355,11 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi, onAskAi }: Cha
 
   const combinedIdx = magneticField?.dualTrack.combinedIndex ?? 0;
   const hitCount = magneticField?.dualTrack.flyingRuleHits.length ?? 0;
+
+  const personalNayin = useMemo(
+    () => (bazi ? computePersonalNayinPairing(bazi, chart) : null),
+    [bazi, chart],
+  );
 
   return (
     <div
@@ -782,7 +788,143 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi, onAskAi }: Cha
                     );
                   })}
                 </div>
+                <div className="text-[9px] pt-1 leading-relaxed" style={{ color: 'var(--tx-3)' }}>
+                  {isTh
+                    ? '✦ หลัก 12 นักษัตร: 四正 (子午卯酉 รวมศูนย์) · 四庫 (辰戌丑未 คลังเปลี่ยนผ่าน) · 四長生 (寅申巳亥 จุดเริ่มต้น, 巳=丙火・戊土・庚金)'
+                    : '✦ 地支藏干通則：四正（子午卯酉）力量集中｜四庫（辰戌丑未）轉換收藏｜四長生（寅申巳亥）生發交接（巳＝丙火、戊土、庚金）'}
+                </div>
               </div>
+
+              {/* 五行納音配對（四柱・命宮局・大運／大限／流年／流月／流日生剋配對） */}
+              {personalNayin && (
+                <div
+                  className="rounded-lg p-3 space-y-2.5"
+                  style={{
+                    background: 'var(--bg-1)',
+                    border: '1px solid var(--bdr)',
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-[10px] font-medium tracking-wider" style={{ color: 'var(--ac)' }}>
+                      {isTh
+                        ? '✦ คู่ธาตุน่าอินและพลังเกื้อหนุน-ข่มกัน (五行納音配對)'
+                        : '✦ 五行納音配對（四柱・命宮局・運限生剋）'}
+                    </span>
+                    <span className="text-[9px]" style={{ color: 'var(--tx-3)' }}>
+                      {isTh
+                        ? `ปีเกิด (年命): ${personalNayin.yearPillar.ganZhi} ${personalNayin.yearPillar.nayin.name}`
+                        : `年命基準：${personalNayin.yearPillar.ganZhi} ${personalNayin.yearPillar.nayin.name}（${personalNayin.yearPillar.nayin.el}）`}
+                    </span>
+                  </div>
+
+                  {/* 紫微命宮納音 vs 年命納音 */}
+                  <div
+                    className="rounded-md p-2 text-[9.5px] flex items-center justify-between gap-2 flex-wrap"
+                    style={{ background: 'rgba(212,168,67,0.08)', border: '1px solid rgba(212,168,67,0.25)' }}
+                  >
+                    <div>
+                      <span style={{ color: 'var(--tx-3)' }}>
+                        {isTh ? '命宮納音 (กำหนดธาตุจื่อเวย): ' : '紫微命宮納音（定五行局，非年命）：'}
+                      </span>
+                      <strong style={{ color: 'var(--ac)' }}>
+                        {personalNayin.mingPalace.ganZhi} {personalNayin.mingPalace.nayin.name} →{' '}
+                        {isTh ? personalNayin.mingPalace.bureauTh : personalNayin.mingPalace.bureauZh}
+                      </strong>
+                    </div>
+                    <span
+                      className={`text-[8.5px] px-1.5 py-0.5 rounded border font-medium ${personalNayin.mingPalace.relationToYear.badgeClass}`}
+                    >
+                      {isTh
+                        ? personalNayin.mingPalace.relationToYear.labelTh
+                        : personalNayin.mingPalace.relationToYear.labelZh}
+                    </span>
+                  </div>
+
+                  {/* 四柱內部配對（月/日/時 vs 年命） */}
+                  <div className="space-y-1">
+                    <div className="text-[9px] font-medium" style={{ color: 'var(--tx-3)' }}>
+                      {isTh ? 'เทียบ 4 เสาหลักกับ年命 (月/日/時 × 年命):' : '本命四柱納音配對（月／日／時 × 年命）：'}
+                    </div>
+                    <div className="grid grid-cols-1 gap-1">
+                      {personalNayin.natalPillars.map((row) => (
+                        <div
+                          key={row.key}
+                          className="flex items-center justify-between gap-1.5 px-2 py-1 rounded text-[9.5px]"
+                          style={{ background: 'rgba(0,0,0,0.12)' }}
+                        >
+                          <div className="min-w-0 truncate">
+                            <span style={{ color: 'var(--tx-3)' }}>{isTh ? row.labelTh : row.labelZh}：</span>
+                            <span className="font-semibold" style={{ color: 'var(--tx-1)' }}>
+                              {row.ganZhi} {row.nayin.name}
+                            </span>
+                          </div>
+                          <span
+                            className={`text-[8.5px] px-1.5 py-0.5 rounded border flex-shrink-0 ${row.relationToYear.badgeClass}`}
+                          >
+                            {isTh ? row.relationToYear.labelTh : row.relationToYear.labelZh}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 運限納音生剋配對（大運、大限宮、流年、流月、流日 × 年命） */}
+                  <div className="space-y-1 pt-1" style={{ borderTop: '1px solid var(--bdr)' }}>
+                    <div className="text-[9px] font-medium" style={{ color: 'var(--tx-3)' }}>
+                      {isTh ? 'เทียบรอบจรกับ年命 (大運・大限・流年・流月・流日 × 年命):' : '運限納音 × 年命生剋配對（大運／大限／流年／流月／流日）：'}
+                    </div>
+                    <div className="grid grid-cols-1 gap-1">
+                      {personalNayin.transitPairs.map((row) => (
+                        <div
+                          key={row.key}
+                          className="flex items-center justify-between gap-1.5 px-2 py-1 rounded text-[9.5px]"
+                          style={{ background: 'rgba(0,0,0,0.12)' }}
+                        >
+                          <div className="min-w-0 truncate">
+                            <span style={{ color: 'var(--tx-3)' }}>{isTh ? row.labelTh : row.labelZh}：</span>
+                            <span className="font-semibold" style={{ color: 'var(--tx-1)' }}>
+                              {row.ganZhi} {row.nayin.name}
+                            </span>
+                          </div>
+                          <span
+                            className={`text-[8.5px] px-1.5 py-0.5 rounded border flex-shrink-0 ${row.relationToYear.badgeClass}`}
+                          >
+                            {isTh ? row.relationToYear.labelTh : row.relationToYear.labelZh}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 flex-wrap pt-1">
+                    <span className="text-[8.5px]" style={{ color: 'var(--tx-3)' }}>
+                      {isTh
+                        ? '※ 納音 ใช้เสริมบรรยากาศและจังหวะ ไม่ใช้ตัดสินเดี่ยวๆ ต้องดูคู่กับธาตุหลัก (喜用神)'
+                        : '※ 納音為干支氣象與生剋輔助，不取代正五行旺衰與喜用神，不單獨下結論。'}
+                    </span>
+                    {onAskAi && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onAskAi(
+                            isTh
+                              ? `ช่วยอธิบายคู่ธาตุน่าอิน (五行納音配對) ของฉันเป็นภาษาไทยหน่อยครับ: 年命 ${personalNayin.yearPillar.ganZhi} ${personalNayin.yearPillar.nayin.name}, 命宮 ${personalNayin.mingPalace.ganZhi} ${personalNayin.mingPalace.nayin.name}, เทียบกับ大運・流年・流月・流日納音 มีความหมายและแนวทางปรับตัวอย่างไร?`
+                              : `請幫我解說我的五行納音配對：年命【${personalNayin.yearPillar.ganZhi} ${personalNayin.yearPillar.nayin.name}】、命宮【${personalNayin.mingPalace.ganZhi} ${personalNayin.mingPalace.nayin.name}】與目前大運／大限／流年／流月／流日納音生剋，並回到正五行喜用神給我務實建議。`,
+                          )
+                        }
+                        className="text-[9.5px] font-medium px-2.5 py-0.5 rounded-full cursor-pointer"
+                        style={{
+                          background: 'rgba(212,168,67,0.14)',
+                          border: '1px solid rgba(212,168,67,0.38)',
+                          color: 'var(--ac)',
+                        }}
+                      >
+                        {isTh ? '💬 ถาม AI อธิบายคู่น่าอิน →' : '💬 問 AI 解說納音配對 →'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {/* 神煞彙總 */}
               <div
