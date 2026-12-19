@@ -1,5 +1,6 @@
 'use client';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, useScroll, useTransform, useInView, AnimatePresence } from 'framer-motion';
 import StarField from '@/components/StarField';
@@ -8,16 +9,23 @@ import ProfileLibraryDropdown from '@/components/ProfileLibraryDropdown';
 import { setActiveProfileName } from '@/lib/profile-storage';
 import { useTheme, type Theme } from '@/components/ThemeProvider';
 
-// ─── 滚动入场 wrapper ────────────────────────────────────
+// ─── 滾動入場 wrapper ────────────────────────────────────
 function FadeIn({
-  children, delay = 0, y = 28, className = '',
+  children,
+  delay = 0,
+  y = 28,
+  className = '',
 }: {
-  children: React.ReactNode; delay?: number; y?: number; className?: string;
+  children: React.ReactNode;
+  delay?: number;
+  y?: number;
+  className?: string;
 }) {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: '-80px' });
   return (
-    <motion.div ref={ref}
+    <motion.div
+      ref={ref}
       initial={{ opacity: 0, y }}
       animate={inView ? { opacity: 1, y: 0 } : {}}
       transition={{ duration: 0.6, delay, ease: [0.22, 1, 0.36, 1] }}
@@ -29,15 +37,15 @@ function FadeIn({
 }
 
 function WeakBoundary({ line }: { line: string }) {
-  // 之前的版本有 1px 实线 + 12px 渐变阴影，主题切换时形成清晰横线很硬。
-  // 改为更柔和的 24px 渐变 + 低 opacity，section 衔接更自然。
   return (
-    <div className="absolute top-0 left-0 right-0 h-16 pointer-events-none"
-      style={{ background: `linear-gradient(to bottom, ${line}, transparent)`, opacity: 0.45 }} />
+    <div
+      className="absolute top-0 left-0 right-0 h-16 pointer-events-none"
+      style={{ background: `linear-gradient(to bottom, ${line}, transparent)`, opacity: 0.45 }}
+    />
   );
 }
 
-// ─── 主题切换按钮 ────────────────────────────────────────
+// ─── 主題切換按鈕 ────────────────────────────────────────
 function ThemeToggle() {
   const { theme, toggle } = useTheme();
   const isDark = theme === 'dark';
@@ -46,19 +54,21 @@ function ThemeToggle() {
       onClick={toggle}
       whileHover={{ scale: 1.05 }}
       whileTap={{ scale: 0.93 }}
-      aria-label={isDark ? '切换亮色主题' : '切换暗色主题'}
-      className="flex items-center gap-2 px-3 py-1.5 rounded-full border"
+      aria-label={isDark ? '切換亮色主題' : '切換暗色主題'}
+      className="flex items-center gap-2 px-3 py-1.5 rounded-full border cursor-pointer"
       style={{
         borderColor: isDark ? 'rgba(212,168,67,0.3)' : 'rgba(140,100,20,0.35)',
         background: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(255,252,242,0.85)',
         transition: 'background 0.35s ease, border-color 0.35s ease',
       }}
     >
-      <div className="relative w-10 h-5 rounded-full flex-shrink-0"
+      <div
+        className="relative w-10 h-5 rounded-full flex-shrink-0"
         style={{
           background: isDark ? 'rgba(12,24,64,0.95)' : 'rgba(230,195,80,0.55)',
           transition: 'background 0.35s ease',
-        }}>
+        }}
+      >
         <motion.div
           animate={{ x: isDark ? 2 : 22 }}
           transition={{ type: 'spring', stiffness: 400, damping: 28 }}
@@ -70,379 +80,677 @@ function ThemeToggle() {
           }}
         />
       </div>
-      <span className="text-[11px] font-medium tracking-wide select-none"
+      <span
+        className="text-[11px] font-medium tracking-wide select-none"
         style={{
           color: isDark ? 'rgba(212,180,100,0.85)' : 'rgba(110,72,8,0.8)',
           transition: 'color 0.35s ease',
-        }}>
+        }}
+      >
         {isDark ? '暗色' : '亮色'}
       </span>
     </motion.button>
   );
 }
 
-// ─── 主星数据 ────────────────────────────────────────────
-const STARS = [
-  { name: '紫微' }, { name: '天机' }, { name: '太阳' }, { name: '武曲' },
-  { name: '天同' }, { name: '廉贞' }, { name: '天府' }, { name: '太阴' },
-  { name: '贪狼' }, { name: '巨门' }, { name: '天相' }, { name: '天梁' },
-  { name: '七杀' }, { name: '破军' },
-];
-
-// ─── 功能模块 ────────────────────────────────────────────
-const FEATURES = [
-  {
-    tag: '排盘体系',
-    title: '倪海厦正宗\n紫微斗数',
-    subtitle: '非简化版，严格遵循倪海厦老师传承',
-    points: [
-      '纳音五行局起盘，不采用网络简化算法',
-      '命宫逆数生时、身宫顺数生时，严格对齐教学规则',
-      '十四主星与四化飞星按原法推演，结构完整可复核',
-    ],
-  },
-  {
-    tag: '命盘呈现',
-    title: '完整十四主星\n四化飞星',
-    subtitle: '结构清晰，一眼看懂主轴与重点',
-    points: [
-      '十四主星完整入宫，主星关系清楚可读',
-      '辅星与煞星同屏呈现，避免关键信息缺失',
-      '庙旺利陷亮度分级，快速识别强弱',
-      '点击任意主星即可查看倪海厦老师对该星的详细解读',
-    ],
-  },
-  {
-    tag: 'AI 解读',
-    title: '深度解盘\n不止于算',
-    subtitle: '倪海厦体系知识库 × Claude AI',
-    points: [
-      '命格分析：从命宫主星出发，结合三方四正，给出全面的性格与人生格局判断',
-      '六大维度解读：事业方向、感情婚姻、财运模式、健康注意、家庭关系、子女缘分',
-      '大限流年追踪：当前10年大限重点、今年流年宫位的具体提示与行动建议',
-      '自由追问：针对你的命盘直接提问，「今年能换工作吗」「什么时候结婚运最好」',
-    ],
-  },
-  {
-    tag: '格局识别',
-    title: '自动检测\n命盘格局',
-    subtitle: '从星曜组合中发现你的命中注定',
-    points: [
-      '自动识别11种经典格局：紫府同宫、杀破狼格、机月同梁、廉相格、武曲七杀等',
-      '辅弼夹命、日月夹命等特殊格局精准检测，并给出倪海厦体系下的标准解读',
-      '四化入命宫迁移宫的特殊状况自动标注，提示需关注的人生议题',
-      '格局按吉凶等级分层展示，让你一目了然自己命盘中的优势与挑战',
-    ],
-  },
-];
-
-// ─── 4 大学习板块（hero 后时间轴）──────────────────────────
-const SECTIONS = [
-  {
-    key: 'ziwei',
-    name: '紫微',
-    en: 'Zi Wei',
-    desc: '14 主星 · 13 宫位 · AI 解读',
-    status: 'ready' as const,
-    when: '5 月',
-    icon: '◉',  // 实心圆+内点，紫微星视觉
-    note: '',
-  },
-  {
-    key: 'tianji',
-    name: '天纪',
-    en: 'Tian Ji',
-    desc: '紫微 · 周易 · 奇门遁甲',
-    status: 'soon' as const,
-    when: '6 月',
-    icon: '⊙',  // 圆+内点（古文"日"），与 ◉ 同字宽
-    note: '',
-  },
-  {
-    key: 'diji',
-    name: '地纪',
-    en: 'Di Ji',
-    desc: '倪师未竟之业 · 后辈补注',
-    status: 'soon' as const,
-    when: '6 月',
-    icon: '⊞',  // 方+井（地/田视觉），与 ⊙ 同字宽
-    note: '遗稿研读',
-  },
-  {
-    key: 'renji',
-    name: '人纪',
-    en: 'Ren Ji',
-    desc: '内经 · 伤寒 · 金匮 · 针灸',
-    status: 'soon' as const,
-    when: '7 月',
-    icon: '⊕',  // 圆+十字（医道/阴阳调和），与 ⊙/⊞ 同字宽
-    note: '',
-  },
-];
-
-// ─── 倪海厦核心教义 ──────────────────────────────────────
-const NI_TEACHINGS = [
-  {
-    title: '命宫为本，三方为用',
-    body: '倪师始终强调，看命必先看命宫。命宫主星决定一个人的基本格局与天生性格，三方（财帛、官禄、迁移）则决定此人的「用武之地」。四宫联动才是完整的人生图景。',
-  },
-  {
-    title: '对宫借星，不可忽视',
-    body: '倪师的独到之处在于重视「对宫」。任何宫位若为空宫，必须借对宫星曜来论断，命宫的对面是迁移宫，两者互相影响，这是很多初学者容易忽略的关键。',
-  },
-  {
-    title: '四化才是命运的手',
-    body: '星曜只是基础，四化（化禄、化权、化科、化忌）才是决定运势好坏的关键。同一颗星，有化禄与有化忌，人生轨迹可以截然不同。倪师反复强调：不看四化，命盘只解了一半。',
-  },
-  {
-    title: '大限十年，运势有节',
-    body: '倪师将人生划分为12个大限，每个大限10年。他认为人在不同的大限宫位，际遇完全不同。了解自己现在走的是哪个大限、该宫位有何星曜，才能真正把握当下的运势。',
-  },
-];
-
-// ─── 主题色彩 helper ─────────────────────────────────────
+// ─── 主題色彩 helper ─────────────────────────────────────
 function useColors(theme: Theme) {
   const d = theme === 'dark';
   return {
-    bgBase:       d ? '#020810'                                : '#f5efe0',
-    // nav 用与 bgBase 完全相同的不透明色，避免半透明叠加产生色差带
-    navBg:        d ? '#020810'                                : '#f5efe0',
-    navBorder:    d ? 'rgba(255,255,255,0.05)'                : 'rgba(160,120,30,0.15)',
-    goldGrad:     d ? 'linear-gradient(160deg,#c8993a 0%,#f0d070 40%,#c8993a 70%,#f0c755 100%)'
-                    : 'linear-gradient(160deg,#6a4206 0%,#9a6a10 40%,#6a4206 70%,#885010 100%)',
-    goldSolid:    d ? '#d4a843'                               : '#8b6410',
-    goldLine:     d ? 'rgba(212,168,67,0.4)'                  : 'rgba(140,100,20,0.4)',
-    tagText:      d ? 'rgba(212,168,67,0.6)'                  : 'rgba(120,80,10,0.65)',
-    // 亮色文字用冷灰系（A 方案核心）：暖底 + 冷字 → 视觉不审美疲劳
-    textPrimary:  d ? '#e8eef6'                               : '#1a1d24',
-    textSecond:   d ? '#b8c6df'                               : '#3a3f4a',
-    textMuted:    d ? '#9db0d0'                               : '#5a6275',
-    textFaint:    d ? 'rgba(240,246,255,0.56)'                : '#9da4b3',
-    // 冷色 accent（B 方案核心）：呼应暗色 quan 蓝；用于装饰性 glow / 链接 / 高亮
-    accent:       d ? '#3a78d4'                               : '#3a5a82',
-    accentSoft:   d ? 'rgba(58,120,212,0.18)'                 : 'rgba(58,90,130,0.10)',
-    cardBg:       d ? 'rgba(255,255,255,0.05)'                : 'rgba(255,255,255,0.88)',
-    cardBorder:   d ? 'rgba(255,255,255,0.10)'                : 'rgba(200,160,60,0.25)',
-    cardShadow:   d ? '0 4px 32px rgba(0,0,0,0.5)'           : '0 4px 24px rgba(140,100,20,0.12)',
-    featureBg:    d ? 'rgba(255,255,255,0.04)'                : 'rgba(255,255,255,0.75)',
-    featureBord:  d ? 'rgba(255,255,255,0.08)'                : 'rgba(200,160,60,0.2)',
-    glowTint:     d ? 'rgba(212,168,67,0.07)'                 : 'rgba(180,140,40,0.06)',
-    // 亮色 glow 真用蓝/紫——给整体氛围加冷色点缀
-    glowBlue:     d ? 'rgba(40,80,160,0.12)'                  : 'rgba(58,90,130,0.06)',
-    glowPurple:   d ? 'rgba(120,50,180,0.08)'                 : 'rgba(96,80,140,0.04)',
-    niBg:         d ? 'rgba(255,255,255,0.04)'                : 'rgba(255,255,255,0.8)',
-    niBorder:     d ? 'rgba(212,168,67,0.2)'                  : 'rgba(180,130,40,0.25)',
-    niDivider:    d ? 'rgba(255,255,255,0.08)'                : 'rgba(180,130,40,0.12)',
-    niCardBg:     d ? 'rgba(255,255,255,0.04)'                : 'rgba(255,255,255,0.9)',
-    niCardBord:   d ? 'rgba(255,255,255,0.08)'                : 'rgba(200,160,60,0.2)',
-    niCardShadow: d ? '0 2px 20px rgba(0,0,0,0.4)'           : '0 2px 16px rgba(140,100,20,0.1)',
-    starBg:       d ? 'rgba(255,255,255,0.04)'                : 'rgba(255,255,255,0.7)',
-    starBorder:   d ? 'rgba(212,168,67,0.22)'                 : 'rgba(160,120,30,0.3)',
-    starText:     d ? 'rgba(212,168,67,0.7)'                  : 'rgba(120,80,10,0.7)',
-    ctaBg:        d ? 'linear-gradient(135deg,#b8892a,#f0d070,#b8892a)'
-                    : 'linear-gradient(135deg,#6a4206,#9a6810,#6a4206)',
-    ctaText:      d ? '#08080a'                               : '#f8f3e8',
-    footerText:   d ? 'rgba(255,255,255,0.08)'                : '#d0b878',
-    scrollLine:   d ? 'rgba(212,168,67,0.3)'                  : 'rgba(140,100,20,0.3)',
-    scrollText:   d ? 'rgba(255,255,255,0.12)'                : '#c0a870',
-    altSection:   d ? 'rgba(255,255,255,0.02)'                : 'rgba(255,255,255,0.4)',
-    quoteBg:      d ? 'rgba(212,168,67,0.04)'                 : 'rgba(255,255,255,0.9)',
+    bgBase: d ? '#020810' : '#f5efe0',
+    navBg: d ? '#020810' : '#f5efe0',
+    navBorder: d ? 'rgba(255,255,255,0.08)' : 'rgba(160,120,30,0.18)',
+    goldGrad: d
+      ? 'linear-gradient(160deg,#c8993a 0%,#f0d070 40%,#c8993a 70%,#f0c755 100%)'
+      : 'linear-gradient(160deg,#6a4206 0%,#9a6a10 40%,#6a4206 70%,#885010 100%)',
+    goldSolid: d ? '#d4a843' : '#8b6410',
+    goldLine: d ? 'rgba(212,168,67,0.4)' : 'rgba(140,100,20,0.4)',
+    tagText: d ? 'rgba(212,168,67,0.72)' : 'rgba(120,80,10,0.75)',
+    textPrimary: d ? '#e8eef6' : '#1a1d24',
+    textSecond: d ? '#b8c6df' : '#3a3f4a',
+    textMuted: d ? '#9db0d0' : '#5a6275',
+    textFaint: d ? 'rgba(240,246,255,0.58)' : '#7f8799',
+    accent: d ? '#3a78d4' : '#3a5a82',
+    accentSoft: d ? 'rgba(58,120,212,0.18)' : 'rgba(58,90,130,0.10)',
+    cardBg: d ? 'rgba(255,255,255,0.045)' : 'rgba(255,255,255,0.88)',
+    cardBorder: d ? 'rgba(255,255,255,0.10)' : 'rgba(200,160,60,0.25)',
+    cardShadow: d ? '0 4px 32px rgba(0,0,0,0.5)' : '0 4px 24px rgba(140,100,20,0.12)',
+    featureBg: d ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.78)',
+    featureBord: d ? 'rgba(255,255,255,0.08)' : 'rgba(200,160,60,0.22)',
+    glowTint: d ? 'rgba(212,168,67,0.07)' : 'rgba(180,140,40,0.06)',
+    glowBlue: d ? 'rgba(40,80,160,0.12)' : 'rgba(58,90,130,0.06)',
+    glowPurple: d ? 'rgba(120,50,180,0.08)' : 'rgba(96,80,140,0.04)',
+    niBg: d ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.82)',
+    niBorder: d ? 'rgba(212,168,67,0.24)' : 'rgba(180,130,40,0.28)',
+    niDivider: d ? 'rgba(255,255,255,0.08)' : 'rgba(180,130,40,0.14)',
+    niCardBg: d ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.9)',
+    niCardBord: d ? 'rgba(255,255,255,0.09)' : 'rgba(200,160,60,0.22)',
+    niCardShadow: d ? '0 2px 20px rgba(0,0,0,0.4)' : '0 2px 16px rgba(140,100,20,0.1)',
+    starBg: d ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.75)',
+    starBorder: d ? 'rgba(212,168,67,0.24)' : 'rgba(160,120,30,0.32)',
+    starText: d ? 'rgba(232,204,132,0.88)' : 'rgba(116,76,12,0.88)',
+    ctaBg: d
+      ? 'linear-gradient(135deg,#b8892a,#f0d070,#b8892a)'
+      : 'linear-gradient(135deg,#6a4206,#9a6810,#6a4206)',
+    ctaText: d ? '#08080a' : '#f8f3e8',
+    footerText: d ? 'rgba(226,232,240,0.52)' : '#6e5c35',
+    scrollLine: d ? 'rgba(212,168,67,0.35)' : 'rgba(140,100,20,0.35)',
+    scrollText: d ? 'rgba(226,232,240,0.45)' : '#8c7648',
+    altSection: d ? 'rgba(255,255,255,0.02)' : 'rgba(255,255,255,0.42)',
+    quoteBg: d ? 'rgba(212,168,67,0.05)' : 'rgba(255,255,255,0.92)',
   };
 }
 
-// ─── 四化简介数据 ─────────────────────────────────────────
-const SIHUA_BRIEF: Record<string, { attr: string; brief: string }> = {
-  '化禄': { attr: '吉化·增益', brief: '福星到宫，主财运与福气增益。所在宫位事物顺遂，能力增强，是命盘中最受欢迎的化星。' },
-  '化权': { attr: '吉化·权威', brief: '权力星到宫，主掌控与领导力。所在宫位主强势与决断，喜入官禄宫与命宫，主事业上的实权。' },
-  '化科': { attr: '吉化·名誉', brief: '科名星到宫，主声誉与贵人缘。所在宫位主文名与考运，有贵人扶持，宜学术、考试与公开场合。' },
-  '化忌': { attr: '凶化·阻碍', brief: '劫数星到宫，主执念与阻碍。所在宫位需特别关注，该宫人生课题将成为重要考验。' },
-};
+type Colors = ReturnType<typeof useColors>;
 
-// ─── 主星简介数据 ─────────────────────────────────────────
-const STAR_BRIEF: Record<string, { attr: string; brief: string }> = {
-  '紫微': { attr: '土·帝王星', brief: '天皇贵星，统御众星。坐命者有孤傲之气，主权威显达，天生具备领导气质，适合独当一面的领导岗位。' },
-  '天机': { attr: '木·智慧星', brief: '益寿星，主智谋与变动。聪慧机灵，善于筹谋，心思细腻，宜从事策划、顾问、技术类工作。' },
-  '太阳': { attr: '火·官禄主', brief: '官禄主星，主声誉与名望。慷慨大度，重视公众形象，利官场与公职，男命力强，入庙时光明磊落。' },
-  '武曲': { attr: '金·财帛主', brief: '财帛主星，主财务与决断。意志坚定，行动果敢，适合财务、金融、军警类职业，孤克之星，利晚婚。' },
-  '天同': { attr: '水·福星', brief: '福德主星，主享乐与人缘。性情温和，人缘极好，注重生活品质，感情细腻，晚年运势佳。' },
-  '廉贞': { attr: '火·才艺星', brief: '次桃花星，主才艺与情欲。才华出众，感情丰富，适合艺术、政界，多才多艺但需防桃花是非。' },
-  '天府': { attr: '土·财库星', brief: '南斗主星，主财库与积蓄。稳重保守，理财能力强，是命盘的稳定力量，适合管理财务与行政。' },
-  '太阴': { attr: '水·田宅主', brief: '田宅主星，主财富与阴柔。细腻温柔，感受力强，女命尤佳，利不动产与积蓄，适合文艺或服务业。' },
-  '贪狼': { attr: '木水·桃花', brief: '桃花星，主欲望与才艺。多才多艺，欲望旺盛，社交活跃，宜从事艺术、公关、商业，人缘极好。' },
-  '巨门': { attr: '水·是非星', brief: '暗星，主口才与是非。口才出众，思辨能力强，适合律师、教育、媒体，注意口舌是非，以辩才立身。' },
-  '天相': { attr: '水·印星', brief: '印星，主辅佐与印绶。善于协调，重视礼节，正直守法，适合幕僚、行政、法律类工作，贵人运佳。' },
-  '天梁': { attr: '土·荫星', brief: '荫星，主老成与荫蔽。正直稳重，慈悲心强，老天爷会保佑，适合医疗、社会工作、宗教领域。' },
-  '七杀': { attr: '金火·将星', brief: '将星，主刚烈与开创。性格刚毅，行动力强，勇于挑战，适合创业、军警、竞争性行业，逢凶化吉。' },
-  '破军': { attr: '水·耗星', brief: '耗星，主变动与开拓。勇于突破，不惧改变，一生变动大但有魄力，适合开拓型工作，走别人没走过的路。' },
-};
+// ─── 八大必備模組（每次預測缺一即不合格） ───────────────────
+const MANDATORY_MODULES = [
+  { name: '24 節氣', sub: '立春換年・季節旺衰' },
+  { name: '農民曆', sub: '宜忌・沖煞・吉時擇日' },
+  { name: '八字本命運限', sub: '藏干・十神・喜用神' },
+  { name: '紫微三方四正', sub: '命遷財官・對宮必看' },
+  { name: '三飛四化', sub: '祿隨忌走・宮干飛化' },
+  { name: '五行納音', sub: '四柱・命宮局・運限氣象' },
+  { name: '福星貴人生肖', sub: '食神・天乙・三合六合' },
+  { name: '九宮飛星', sub: '年月日飛星入方位' },
+];
 
-// ─── 功能视觉装饰 ────────────────────────────────────────
-function FeatureVisual({ index, colors: c }: { index: number; colors: ReturnType<typeof useColors> }) {
-  if (index === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center h-full gap-5">
-        <div className="grid grid-cols-4 gap-1.5 w-72 mx-auto">
-          {Array.from({ length: 16 }).map((_, i) => {
-            const isCenter = [5, 6, 9, 10].includes(i);
-            const isActive = [0, 3, 12, 15].includes(i);
+// ─── 因果鏈七段全架構 ──────────────────────────────────────
+const CAUSAL_CHAIN = [
+  {
+    step: '起點',
+    stage: '輸入座標',
+    accent: '#94a3b8',
+    tagline: '當下時間 ＋ 居住／工作方位 ｜ 要問的事件領域',
+    items: ['統一曆法口徑：立春換年、節氣換月、閏月月中分界', '先定問題領域與空間方位，再展開八大模組對位'],
+  },
+  {
+    step: '01',
+    stage: '【大環境層】先看天時，再看個人',
+    accent: '#38bdf8',
+    tagline: '大方向由大層級定，細節不推翻大環境',
+    items: [
+      '24 節氣（太陽曆）：立春換年、節氣換月、季節五行旺衰',
+      '農民曆（太陰曆）：農曆月日、宜忌、沖煞、吉時、擇日',
+      '干支曆：年、月、日、時四柱與運限干支的共同座標',
+      '九宮飛星：年、月、日飛星入方位，放大或壓縮當下機會',
+    ],
+  },
+  {
+    step: '02',
+    stage: '【因】先天傾向與人生主軸',
+    accent: '#d4a843',
+    tagline: '結構是傾向，不是宿命標籤',
+    items: [
+      '八字本命：日主、五行生剋、十神、格局、喜用神、地支藏干',
+      '紫微本命：命宮、身宮、三方四正、生年四化、命宮納音定五行局',
+      '五行納音：四柱納音、年命、命宮納音、運限納音',
+      '福星與貴人：食神、福星貴人、天乙貴人、天魁天鉞、三合六合生肖',
+    ],
+  },
+  {
+    step: '03',
+    stage: '【緣】時空條件何時啟動（系統在轉動）',
+    accent: '#a78bfa',
+    tagline: '不同人、不同時間，逐柱碰撞產生個人意義',
+    items: [
+      '八字：大運 → 流年 → 流月 → 流日 → 流時',
+      '紫微：大限 → 小限 → 流年 → 流月 → 流日 → 流時',
+      '每層皆三層同看：天干明象 ＋ 地支藏干裡象 ＋ 納音氣象',
+      '運限補齊三合局或引動透干時，形成具體觸發時間窗',
+    ],
+  },
+  {
+    step: '04',
+    stage: '【意識】覺察 → 選擇',
+    accent: '#34d399',
+    tagline: '因果鏈中唯一可改向的節點',
+    items: [
+      '命盤顯示傾向與時機，不顯示結局；指不出模組依據的話不說',
+      '健康、財務、法律、合約與當下選擇，皆可優先修正結果',
+    ],
+  },
+  {
+    step: '05',
+    stage: '【行】行為與因果流向（三飛四化）',
+    accent: '#f59e0b',
+    tagline: '化祿流入先承接，化忌落點先收斂',
+    items: [
+      '化祿＝資源流入 ｜ 化權＝推動掌控 ｜ 化科＝名聲貴人修復 ｜ 化忌＝壓力執著收斂',
+      '命遷財官四宮合看、對宮必看、祿隨忌走、宮干飛化看誰影響誰',
+    ],
+  },
+  {
+    step: '06',
+    stage: '【果 → 驗證閉環】成為下一階段的新因',
+    accent: '#fb7185',
+    tagline: '事前預測 → 時間窗 → 信心程度 → 事後對帳 → 調整權重',
+    items: [
+      '雙欄對帳：分開記錄「條件是否出現」與「當時是否覺察並行動」',
+      '權重固定（25 / 25 / 20 / 15 / 8 / 7），僅依驗證對帳結果調整並記錄理由',
+    ],
+  },
+];
+
+// ─── 地支藏干互動資料（與規則表 100% 一致） ──────────────────
+const BRANCH_HIDDEN_DATA = [
+  { branch: '子', zodiac: '鼠', group: '四正', main: '水', hidden: '癸水', note: '純水，陰水之極，藏而不露' },
+  { branch: '丑', zodiac: '牛', group: '四庫', main: '土', hidden: '己土、癸水、辛金', note: '金庫，濕土藏金水' },
+  { branch: '寅', zodiac: '虎', group: '四長生', main: '木', hidden: '甲木、丙火、戊土', note: '木火土同宮，陽氣初生' },
+  { branch: '卯', zodiac: '兔', group: '四正', main: '木', hidden: '乙木', note: '純木，陰木，木之旺地' },
+  { branch: '辰', zodiac: '龍', group: '四庫', main: '土', hidden: '戊土、乙木、癸水', note: '水庫，濕土藏木水' },
+  { branch: '巳', zodiac: '蛇', group: '四長生', main: '火', hidden: '丙火、戊土、庚金', note: '火土金同宮，金之長生' },
+  { branch: '午', zodiac: '馬', group: '四正', main: '火', hidden: '丁火、己土', note: '陰火帶土，火之旺地' },
+  { branch: '未', zodiac: '羊', group: '四庫', main: '土', hidden: '己土、丁火、乙木', note: '木庫，燥土藏火木，未不只是土' },
+  { branch: '申', zodiac: '猴', group: '四長生', main: '金', hidden: '庚金、壬水、戊土', note: '金水土同宮，水之長生' },
+  { branch: '酉', zodiac: '雞', group: '四正', main: '金', hidden: '辛金', note: '純金，陰金，金之旺地' },
+  { branch: '戌', zodiac: '狗', group: '四庫', main: '土', hidden: '戊土、辛金、丁火', note: '火庫，燥土藏金火' },
+  { branch: '亥', zodiac: '豬', group: '四長生', main: '水', hidden: '壬水、甲木', note: '亥不只是水，還藏甲木，木之長生' },
+];
+
+const SANHE_GROUPS = [
+  { name: '申子辰', zodiacs: '猴・鼠・龍', center: '子', element: '水局' },
+  { name: '亥卯未', zodiacs: '豬・兔・羊', center: '卯', element: '木局' },
+  { name: '寅午戌', zodiacs: '虎・馬・狗', center: '午', element: '火局' },
+  { name: '巳酉丑', zodiacs: '蛇・雞・牛', center: '酉', element: '金局' },
+];
+
+// ─── 四化互動資料（依因果流向語境，不談宿命恐嚇） ─────────────
+const SIHUA_ITEMS = [
+  {
+    key: '化祿',
+    role: '資源流入',
+    color: '#10b981',
+    bg: 'rgba(16,185,129,0.12)',
+    border: 'rgba(16,185,129,0.35)',
+    desc: '主緣起、機會與資源流入。落宮提示該領域容易有順水推舟的入口，宜在時機開啟時主動承接。',
+  },
+  {
+    key: '化權',
+    role: '推動掌控',
+    color: '#3b82f6',
+    bg: 'rgba(59,130,246,0.12)',
+    border: 'rgba(59,130,246,0.35)',
+    desc: '主主導力、責任與執行推動。落宮提示需要拿回主導權並建立邊界，但也要留意過度硬推造成摩擦。',
+  },
+  {
+    key: '化科',
+    role: '名聲貴人修復',
+    color: '#a855f7',
+    bg: 'rgba(168,85,247,0.12)',
+    border: 'rgba(168,85,247,0.35)',
+    desc: '主信譽、專業能見度、貴人協助與緩衝修復。遇波動時可用溝通、學習與制度化來穩住節奏。',
+  },
+  {
+    key: '化忌',
+    role: '壓力執著收斂',
+    color: '#f59e0b',
+    bg: 'rgba(245,158,11,0.12)',
+    border: 'rgba(245,158,11,0.35)',
+    desc: '主執著、虧欠感、壓力與收斂落點。祿隨忌走——化忌常是資源與功課的真正來源，提醒先收斂與核對。',
+  },
+];
+
+// ─── 固定六層權重 ──────────────────────────────────────────
+const WEIGHT_LAYERS = [
+  { label: '本命格局（八字＋紫微＋納音＋福星貴人）', weight: 25, question: '先天傾向與人生主軸', color: '#d4a843' },
+  { label: '大運／大限（10 年）', weight: 25, question: '十年主題與階段任務', color: '#38bdf8' },
+  { label: '流年（含小限）', weight: 20, question: '當年引動哪個領域', color: '#a78bfa' },
+  { label: '三飛四化因果鏈', weight: 15, question: '資源與壓力如何傳遞', color: '#f59e0b' },
+  { label: '九宮環境', weight: 8, question: '空間方位如何放大或壓縮', color: '#34d399' },
+  { label: '流月／流日／農民曆', weight: 7, question: '日常觸發與擇時', color: '#fb7185' },
+];
+
+const CONFLICT_RULES = [
+  { id: '01', title: '曆法口徑先行', desc: '立春換年、節氣換月、閏月月中分界，全系統一致。' },
+  { id: '02', title: '大環境壓細節', desc: '流日、農民曆宜忌不能推翻大運／大限與流年主題。' },
+  { id: '03', title: '同源不重複計分', desc: '同一年干支衍生的流年、流年四化、太歲、九宮年飛星，只算一組證據。' },
+  { id: '04', title: '三層分述', desc: '天干明象、藏干裡象、納音氣象方向不同時分層陳述，不硬合吉凶。' },
+  { id: '05', title: '主題對齊才算共振', desc: '八字、紫微、九宮指向同一事件領域才加強信心。' },
+  { id: '06', title: '納音神煞不單獨下結論', desc: '所有輔助意象必須回到正五行、格局與四化驗證。' },
+  { id: '07', title: '現實條件優先修正', desc: '健康、財務、法律、合約與實際行動可以改變結果。' },
+];
+
+const DAILY_NINE_SECTIONS = [
+  '1. 總判（主題＋信心程度）',
+  '2. 大環境（節氣・流日三象・九宮方位）',
+  '3. 工作事業（大運流年流日四化＋十神）',
+  '4. 財務資源（財帛・化祿・財星納音）',
+  '5. 人際關係（夫妻奴僕・化忌・分層貴人・補局）',
+  '6. 健康精力（疾厄・五行偏旺偏弱・不作醫療診斷）',
+  '7. 納音層（流年／流月／流日與本命納音生剋）',
+  '8. 時段與方位（溝通核對時辰・宜靜宜動方位）',
+  '9. 驗證欄位（預測事件・時間窗・雙欄對帳）',
+];
+
+// ─── 四大演算法模組說明 ───────────────────────────────────
+const ALGORITHM_FEATURES = [
+  {
+    tag: '通則 01 · 三層同看',
+    title: '地支藏干\n五行納音與三合局',
+    subtitle: '地支不是單一五行；明象、裡象、氣象三層分述',
+    points: [
+      '四正（子午卯酉）力量集中、四庫（辰戌丑未）轉換收藏、四長生（寅申巳亥）生發交接；本氣定主題、中氣定過程、餘氣定伏筆',
+      '六十甲子三十種納音必列四柱、年命與運限；紫微五行局嚴格依「命宮干支納音」決定，不取代正五行與喜用神',
+      '四大地支三合局（申子辰水／亥卯未木／寅午戌火／巳酉丑金）分清成局、半三合、拱局與運限補局觸發窗，回到喜用神裁決',
+      '明確區分三種概念：地支三合局（五行匯聚）、納音（干支氣象）、紫微三方四正（宮位組合），互不混淆',
+    ],
+  },
+  {
+    tag: '通則 02 · 實證流向',
+    title: '三飛四化\n福星與分層貴人',
+    subtitle: '四宮合看、對宮必看、祿隨忌走、宮干飛化看誰影響誰',
+    points: [
+      '命宮是「我」，三方四正（命、遷、財、官）是舞台；空宮借對宮，本質仍以本宮宮干飛化為準，星曜回到生活現象不神祕化',
+      '四化分層連動：生年先天設定 → 大限十年主軸 → 流年當年引動 → 流月流日觸發；化祿與化忌一體兩面同看',
+      '食神（福星）檢核透干、有根、被制；福星貴人採固定查法註明；天乙貴人以日干為主、年干為輔；紫微天魁天鉞看落宮領域',
+      '生肖三合主團隊長期助力、六合主一對一合作；每日必列本命、流年、流日貴人生肖並分主次，不把所有生肖都說成貴人',
+    ],
+  },
+  {
+    tag: '通則 03 · 權重與裁決',
+    title: '固定六層權重\n七條衝突裁決',
+    subtitle: '大環境壓細節、同源不重複計分、現實條件優先修正',
+    points: [
+      '固定六層權重：本命格局 25%｜大運大限 25%｜流年含小限 20%｜三飛四化 15%｜九宮環境 8%｜流月流日農民曆 7%',
+      '流年干支與每個人的四柱逐一發生生剋、合沖、刑害、透干與補局，同一天在不同命盤會導出不同重點',
+      '固定判讀順序：大環境（節氣、氣象、九宮）→ 十年主軸 → 當年引動 → 月日觸發 → 時段選擇，細節與大方向衝突時降為雜訊',
+      '八大模組缺一即不合格；多模組指向同一事件領域才提升信心程度，避免單點放大',
+    ],
+  },
+  {
+    tag: '通則 04 · 意識與驗證',
+    title: '覺察改向\n驗證閉環與每日九段',
+    subtitle: '以溫和清晰口吻轉譯結構，讓每次預測都能回頭對帳',
+    points: [
+      '規則先獨立寫清楚，判讀才有意識：每句解讀皆對齊依據模組與層級，並以溫和、務實、不恐嚇的導師口吻陪你落地調整',
+      '內建「睡前對隔日」九段輸出框架：從總判、大環境、事業、財務、人際、健康作息、納音層、時段方位到驗證欄位一次完整呈現',
+      '事後雙欄對帳：分開記錄「條件是否出現」與「當時是否覺察並行動」，檢驗是盤面判斷問題還是行動節點問題',
+      '權重只依對帳累積結果調整並記錄理由，把傳統術數變成可追蹤、可迭代的個人決策輔助系統',
+    ],
+  },
+];
+
+// ─── 視覺面板 1：地支藏干 + 三層對照 + 三合局 ─────────────────
+function HiddenStemsNaYinVisual({ c }: { c: Colors }) {
+  const [selectedBranch, setSelectedBranch] = useState('未');
+  const active = BRANCH_HIDDEN_DATA.find(b => b.branch === selectedBranch) ?? BRANCH_HIDDEN_DATA[0];
+
+  return (
+    <div
+      className="rounded-2xl p-5 flex flex-col gap-3.5"
+      style={{ background: c.cardBg, border: `1px solid ${c.cardBorder}`, boxShadow: c.cardShadow }}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-medium tracking-widest" style={{ color: c.goldSolid }}>
+          十二地支藏干速查（點擊切換）
+        </span>
+        <span
+          className="text-[10px] px-2 py-0.5 rounded-full"
+          style={{ background: c.accentSoft, color: c.goldSolid, border: `1px solid ${c.goldLine}` }}
+        >
+          {active.group}
+        </span>
+      </div>
+
+      {/* 12 地支點選格 */}
+      <div className="grid grid-cols-6 gap-1.5">
+        {BRANCH_HIDDEN_DATA.map(item => {
+          const isSelected = item.branch === selectedBranch;
+          return (
+            <button
+              key={item.branch}
+              type="button"
+              onClick={() => setSelectedBranch(item.branch)}
+              className="rounded-lg py-1.5 text-center transition-all cursor-pointer"
+              style={{
+                background: isSelected ? 'rgba(212,168,67,0.18)' : c.starBg,
+                border: `1px solid ${isSelected ? c.goldSolid : c.featureBord}`,
+              }}
+            >
+              <div className="text-xs font-semibold" style={{ color: isSelected ? c.goldSolid : c.textPrimary }}>
+                {item.branch}
+              </div>
+              <div className="text-[9px]" style={{ color: c.textMuted }}>
+                {item.zodiac}・{item.main}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* 選中地支詳情 */}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={active.branch}
+          initial={{ opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -4 }}
+          transition={{ duration: 0.16 }}
+          className="rounded-xl p-3"
+          style={{ background: c.quoteBg, border: `1px solid ${c.niBorder}` }}
+        >
+          <div className="flex items-center justify-between mb-1">
+            <span className="text-xs font-semibold" style={{ color: c.goldSolid }}>
+              {active.branch}（{active.zodiac}）· 本氣屬{active.main}
+            </span>
+            <span className="text-[10px]" style={{ color: c.textMuted }}>
+              藏干：{active.hidden}
+            </span>
+          </div>
+          <p className="text-[11px] leading-relaxed" style={{ color: c.textSecond }}>
+            {active.note}。流年／流日進來時，本氣定主題、中氣定過程、餘氣定伏筆；透干則裡象變明象。
+          </p>
+        </motion.div>
+      </AnimatePresence>
+
+      {/* 三層分述示例：丙午 */}
+      <div className="rounded-xl p-3" style={{ background: c.featureBg, border: `1px solid ${c.featureBord}` }}>
+        <div className="text-[10px] tracking-widest mb-2" style={{ color: c.tagText }}>
+          三層分述範例｜干支「丙午」
+        </div>
+        <div className="grid grid-cols-3 gap-1.5 text-center">
+          <div className="rounded-lg p-2" style={{ background: c.starBg, border: `1px solid ${c.featureBord}` }}>
+            <div className="text-[9px]" style={{ color: c.textMuted }}>天干明象</div>
+            <div className="text-xs font-semibold mt-0.5" style={{ color: '#f59e0b' }}>丙火</div>
+          </div>
+          <div className="rounded-lg p-2" style={{ background: c.starBg, border: `1px solid ${c.featureBord}` }}>
+            <div className="text-[9px]" style={{ color: c.textMuted }}>地支藏干裡象</div>
+            <div className="text-xs font-semibold mt-0.5" style={{ color: '#fb7185' }}>丁火・己土</div>
+          </div>
+          <div className="rounded-lg p-2" style={{ background: c.starBg, border: `1px solid ${c.featureBord}` }}>
+            <div className="text-[9px]" style={{ color: c.textMuted }}>五行納音氣象</div>
+            <div className="text-xs font-semibold mt-0.5" style={{ color: '#38bdf8' }}>天河水</div>
+          </div>
+        </div>
+      </div>
+
+      {/* 四大地支三合局 */}
+      <div className="grid grid-cols-2 gap-1.5">
+        {SANHE_GROUPS.map(g => (
+          <div
+            key={g.name}
+            className="rounded-lg px-2.5 py-1.5 flex items-center justify-between"
+            style={{ background: c.starBg, border: `1px solid ${c.featureBord}` }}
+          >
+            <div>
+              <span className="text-[11px] font-semibold" style={{ color: c.textPrimary }}>{g.name}</span>
+              <span className="text-[10px] ml-1.5" style={{ color: c.textMuted }}>{g.zodiacs}</span>
+            </div>
+            <span className="text-[10px] font-medium" style={{ color: c.goldSolid }}>
+              中神{g.center}・{g.element}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── 視覺面板 2：三飛四化 + 祿隨忌走 + 分層貴人生肖 ──────────
+function SiHuaNobleVisual({ c }: { c: Colors }) {
+  const [selectedSiHua, setSelectedSiHua] = useState('化祿');
+  const active = SIHUA_ITEMS.find(s => s.key === selectedSiHua) ?? SIHUA_ITEMS[0];
+
+  return (
+    <div
+      className="rounded-2xl p-5 flex flex-col gap-3.5"
+      style={{ background: c.cardBg, border: `1px solid ${c.cardBorder}`, boxShadow: c.cardShadow }}
+    >
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] font-medium tracking-widest" style={{ color: c.goldSolid }}>
+          三飛四化因果流向（點擊檢視）
+        </span>
+        <span className="text-[10px]" style={{ color: c.textMuted }}>
+          命遷財官・四宮合看
+        </span>
+      </div>
+
+      <div className="grid grid-cols-4 gap-2">
+        {SIHUA_ITEMS.map(item => {
+          const isSelected = item.key === selectedSiHua;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => setSelectedSiHua(item.key)}
+              className="rounded-xl p-2.5 text-center transition-all cursor-pointer"
+              style={{
+                background: isSelected ? item.bg : c.starBg,
+                border: `1px solid ${isSelected ? item.border : c.featureBord}`,
+              }}
+            >
+              <div className="text-xs font-bold" style={{ color: item.color }}>{item.key}</div>
+              <div className="text-[9px] mt-0.5 leading-tight" style={{ color: c.textMuted }}>
+                {item.role}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={active.key}
+          initial={{ opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -4 }}
+          transition={{ duration: 0.16 }}
+          className="rounded-xl p-3"
+          style={{ background: active.bg, border: `1px solid ${active.border}` }}
+        >
+          <div className="flex items-center justify-between mb-1">
+            <span className="text-xs font-semibold" style={{ color: active.color }}>
+              {active.key} ＝ {active.role}
+            </span>
+            <span className="text-[10px]" style={{ color: c.textMuted }}>祿隨忌走・宮干飛化</span>
+          </div>
+          <p className="text-[11px] leading-relaxed" style={{ color: c.textSecond }}>
+            {active.desc}
+          </p>
+        </motion.div>
+      </AnimatePresence>
+
+      {/* 四宮合看圖示 */}
+      <div className="grid grid-cols-2 gap-2">
+        {[
+          { palace: '命宮（本質）', rel: '對宮必看：遷移宮照回外在際遇' },
+          { palace: '財帛（資源進出）', rel: '官祿（事業位置）三方連動' },
+        ].map(p => (
+          <div
+            key={p.palace}
+            className="rounded-lg p-2.5"
+            style={{ background: c.featureBg, border: `1px solid ${c.featureBord}` }}
+          >
+            <div className="text-[11px] font-semibold" style={{ color: c.textPrimary }}>{p.palace}</div>
+            <div className="text-[10px] mt-0.5 leading-snug" style={{ color: c.textMuted }}>{p.rel}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* 福星與分層貴人生肖 */}
+      <div className="rounded-xl p-3" style={{ background: c.quoteBg, border: `1px solid ${c.niBorder}` }}>
+        <div className="text-[10px] tracking-widest mb-2" style={{ color: c.tagText }}>
+          福星與貴人生肖分層（主次分明，不泛稱皆為貴人）
+        </div>
+        <div className="grid grid-cols-2 gap-2 text-[10px]">
+          <div style={{ color: c.textSecond }}>
+            <span className="font-semibold" style={{ color: c.goldSolid }}>天乙貴人：</span>日干為主、年干為輔
+          </div>
+          <div style={{ color: c.textSecond }}>
+            <span className="font-semibold" style={{ color: c.goldSolid }}>食神福星：</span>看透干、有根、被制
+          </div>
+          <div style={{ color: c.textSecond }}>
+            <span className="font-semibold" style={{ color: '#38bdf8' }}>生肖三合：</span>團隊與長期助力
+          </div>
+          <div style={{ color: c.textSecond }}>
+            <span className="font-semibold" style={{ color: '#34d399' }}>生肖六合：</span>一對一合作對象
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── 視覺面板 3：固定六層權重 + 七條衝突裁決 ─────────────────
+function WeightsAndRulesVisual({ c }: { c: Colors }) {
+  const [selectedRule, setSelectedRule] = useState(CONFLICT_RULES[0].id);
+  const activeRule = CONFLICT_RULES.find(r => r.id === selectedRule) ?? CONFLICT_RULES[0];
+
+  return (
+    <div
+      className="rounded-2xl p-5 flex flex-col gap-4"
+      style={{ background: c.cardBg, border: `1px solid ${c.cardBorder}`, boxShadow: c.cardShadow }}
+    >
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] font-medium tracking-widest" style={{ color: c.goldSolid }}>
+          固定時間層級權重（總計 100%）
+        </span>
+        <span className="text-[10px]" style={{ color: c.textMuted }}>
+          僅依對帳結果調整
+        </span>
+      </div>
+
+      <div className="flex flex-col gap-2.5">
+        {WEIGHT_LAYERS.map((layer, idx) => (
+          <div key={layer.label}>
+            <div className="flex items-center justify-between text-[11px] mb-1 gap-2">
+              <span className="truncate font-medium" style={{ color: c.textPrimary }}>
+                {layer.label}
+              </span>
+              <span className="font-bold flex-shrink-0" style={{ color: layer.color }}>
+                {layer.weight}%
+              </span>
+            </div>
+            <div className="h-1.5 rounded-full overflow-hidden" style={{ background: c.niDivider }}>
+              <motion.div
+                initial={{ width: 0 }}
+                whileInView={{ width: `${layer.weight * 3.4}%` }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.65, delay: idx * 0.06 }}
+                className="h-full rounded-full"
+                style={{ background: layer.color, maxWidth: '100%' }}
+              />
+            </div>
+            <div className="text-[9.5px] mt-0.5" style={{ color: c.textMuted }}>
+              回答：{layer.question}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* 七條衝突裁決互動選擇 */}
+      <div className="pt-2" style={{ borderTop: `1px solid ${c.niDivider}` }}>
+        <div className="text-[10px] tracking-widest mb-2" style={{ color: c.tagText }}>
+          七條衝突裁決規則（點擊切換）
+        </div>
+        <div className="flex flex-wrap gap-1.5 mb-2.5">
+          {CONFLICT_RULES.map(rule => {
+            const active = rule.id === selectedRule;
             return (
-              <motion.div key={i}
-                initial={{ opacity: 0 }} whileInView={{ opacity: 1 }}
-                transition={{ delay: i * 0.03 }}
-                className="h-14 rounded-sm flex items-center justify-center text-xs transition-all duration-300"
+              <button
+                key={rule.id}
+                type="button"
+                onClick={() => setSelectedRule(rule.id)}
+                className="text-[10px] px-2.5 py-1 rounded-full transition-all cursor-pointer"
                 style={{
-                  border: `1px solid ${isActive ? c.goldLine : c.cardBorder}`,
-                  background: isCenter ? 'transparent' : isActive ? c.starBg : c.featureBg,
-                  color: isActive ? c.goldSolid : c.textFaint,
-                  opacity: isCenter ? 0 : 1,
-                }}>
-                {isActive ? '★' : ''}
-              </motion.div>
+                  background: active ? 'rgba(212,168,67,0.18)' : c.starBg,
+                  border: `1px solid ${active ? c.goldSolid : c.featureBord}`,
+                  color: active ? c.goldSolid : c.textMuted,
+                }}
+              >
+                {rule.id}. {rule.title}
+              </button>
             );
           })}
         </div>
-        <p className="text-[10px] tracking-widest transition-colors duration-300"
-          style={{ color: c.textFaint }}>倪海厦排盘法</p>
-      </div>
-    );
-  }
-
-  if (index === 1) {
-    const [sel, setSel] = useState<string | null>(null);
-    const selInfo = sel ? (STAR_BRIEF[sel] ?? SIHUA_BRIEF[sel] ?? null) : null;
-    return (
-      <div className="flex flex-col gap-4 h-full justify-center">
-        {[
-          { group: '紫微系', stars: ['紫微', '天机', '太阳', '武曲', '天同', '廉贞'] },
-          { group: '天府系', stars: ['天府', '太阴', '贪狼', '巨门', '天相', '天梁', '七杀', '破军'] },
-        ].map(group => (
-          <div key={group.group}>
-            <div className="text-[11px] tracking-widest mb-2 transition-colors duration-300"
-              style={{ color: c.textFaint }}>{group.group}</div>
-            <div className="flex flex-wrap gap-1.5">
-              {group.stars.map(s => (
-                <motion.button key={s}
-                  onClick={() => setSel(sel === s ? null : s)}
-                  whileHover={{ scale: 1.08 }} whileTap={{ scale: 0.95 }}
-                  transition={{ duration: 0.1 }}
-                  className="text-xs px-2 py-1 rounded-md cursor-pointer"
-                  style={{
-                    border: `1px solid ${sel === s ? c.goldSolid : c.goldLine}`,
-                    color: c.goldSolid,
-                    background: sel === s ? `${c.goldLine}30` : 'transparent',
-                    fontWeight: sel === s ? 600 : 400,
-                  }}>
-                  {s}
-                </motion.button>
-              ))}
-            </div>
-          </div>
-        ))}
-        <div>
-          <div className="text-[11px] tracking-widest mb-2 transition-colors duration-300"
-            style={{ color: c.textFaint }}>四化飞星</div>
-          <div className="flex gap-2 flex-wrap">
-            {[['化禄', 'rgba(52,211,153,0.7)'], ['化权', 'rgba(96,165,250,0.7)'], ['化科', 'rgba(250,204,21,0.7)'], ['化忌', 'rgba(248,113,113,0.7)']].map(([label, color]) => (
-              <motion.button key={label}
-                onClick={() => setSel(sel === label ? null : label)}
-                whileHover={{ scale: 1.08 }} whileTap={{ scale: 0.95 }}
-                transition={{ duration: 0.1 }}
-                className="text-xs px-2.5 py-1 rounded-md cursor-pointer"
-                style={{
-                  border: `1px solid ${color}`,
-                  color,
-                  background: sel === label ? `${color.replace('0.7', '0.15')}` : 'transparent',
-                  fontWeight: sel === label ? 600 : 400,
-                }}>
-                {label}
-              </motion.button>
-            ))}
-          </div>
-        </div>
-        <AnimatePresence mode="wait">
-          {selInfo && (
-            <motion.div key={sel}
-              initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2 }}
-              className="rounded-xl p-4 mt-1.5"
-              style={{ border: `1px solid ${c.goldLine}`, background: c.featureBg }}>
-              <div className="flex items-center gap-2 mb-1.5">
-                <span className="text-sm font-semibold" style={{ color: c.goldSolid }}>{sel}</span>
-                <span className="text-[11px] px-2 py-0.5 rounded-full" style={{ color: c.tagText, border: `1px solid ${c.goldLine}` }}>{selInfo.attr}</span>
-              </div>
-              <p className="text-xs leading-relaxed" style={{ color: c.textSecond }}>{selInfo.brief}</p>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-    );
-  }
-
-  if (index === 2) {
-    const msgs = [
-      { role: 'user', text: '我今年的事业运势如何？' },
-      { role: 'ai', text: '命宫天机化禄，今年大限走官禄宫，三方有左辅相助，事业有贵人提携，适合主动拓展…' },
-      { role: 'user', text: '什么时候感情运最好？' },
-    ];
-    return (
-      <div className="flex flex-col gap-2 h-full justify-center">
-        {msgs.map((m, i) => (
-          <motion.div key={i}
-            initial={{ opacity: 0, x: m.role === 'user' ? 10 : -10 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            transition={{ delay: i * 0.15 }}
-            className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-            <div className="max-w-[85%] text-[11px] px-3 py-2 rounded-lg leading-relaxed"
-              style={{
-                border: `1px solid ${m.role === 'user' ? c.goldLine : c.cardBorder}`,
-                background: m.role === 'user' ? c.starBg : c.featureBg,
-                color: m.role === 'user' ? c.goldSolid : c.textSecond,
-              }}>
-              {m.text}
-            </div>
-          </motion.div>
-        ))}
-      </div>
-    );
-  }
-
-  if (index === 3) {
-    const patterns = [
-      { name: '杀破狼格', desc: '开创进取之命', ok: true },
-      { name: '廉相格',   desc: '行政印绶之格', ok: true },
-      { name: '化忌入命', desc: '需关注心理课题', ok: false },
-    ];
-    return (
-      <div className="flex flex-col gap-3 h-full justify-center">
-        {patterns.map((p, i) => (
-          <motion.div key={i}
-            initial={{ opacity: 0, x: -10 }} whileInView={{ opacity: 1, x: 0 }}
-            transition={{ delay: i * 0.12 }}
-            className="flex items-center gap-3 px-3 py-2.5 rounded-lg"
-            style={{
-              border: `1px solid ${p.ok ? 'rgba(96,165,250,0.25)' : 'rgba(251,146,60,0.25)'}`,
-              background: p.ok ? 'rgba(96,165,250,0.05)' : 'rgba(251,146,60,0.05)',
-            }}>
-            <div className="w-1.5 h-1.5 rounded-full flex-shrink-0"
-              style={{ background: p.ok ? 'rgba(96,165,250,0.6)' : 'rgba(251,146,60,0.6)' }} />
-            <div>
-              <div className="text-[11px] font-medium"
-                style={{ color: p.ok ? 'rgba(147,197,253,0.8)' : 'rgba(253,186,116,0.8)' }}>{p.name}</div>
-              <div className="text-[10px]" style={{ color: c.textMuted }}>{p.desc}</div>
-            </div>
-          </motion.div>
-        ))}
-        <div className="text-[9px] mt-2 tracking-wider text-center" style={{ color: c.textFaint }}>
-          自动识别 11 种经典格局
+        <div
+          className="rounded-lg px-3 py-2 text-[11px] leading-relaxed"
+          style={{ background: c.quoteBg, border: `1px solid ${c.niBorder}`, color: c.textSecond }}
+        >
+          <span className="font-semibold mr-1.5" style={{ color: c.goldSolid }}>
+            規則 {activeRule.id}｜{activeRule.title}：
+          </span>
+          {activeRule.desc}
         </div>
       </div>
-    );
-  }
+    </div>
+  );
+}
 
+// ─── 視覺面板 4：溫和覺察解讀 + 驗證閉環 + 睡前九段 ──────────
+function AwarenessLoopVisual({ c }: { c: Colors }) {
+  return (
+    <div
+      className="rounded-2xl p-5 flex flex-col gap-3.5"
+      style={{ background: c.cardBg, border: `1px solid ${c.cardBorder}`, boxShadow: c.cardShadow }}
+    >
+      {/* 溫和療癒解讀預覽 */}
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] font-medium tracking-widest" style={{ color: c.goldSolid }}>
+          意識覺察解讀與驗證閉環
+        </span>
+        <span className="text-[10px] px-2 py-0.5 rounded-full" style={{ background: 'rgba(16,185,129,0.12)', color: '#10b981' }}>
+          八大模組已校驗
+        </span>
+      </div>
+
+      <div className="rounded-xl p-3.5" style={{ background: c.quoteBg, border: `1px solid ${c.niBorder}` }}>
+        <div className="text-[10px] mb-1.5 font-medium" style={{ color: c.goldSolid }}>
+          ✦ AI 結構轉譯（溫和務實口吻・條條有據）
+        </div>
+        <p className="text-[11px] leading-relaxed" style={{ color: c.textSecond }}>
+          明天大環境屬節氣交接期，流日天干明象偏推動、地支藏干帶出合作微調，納音氣象偏收斂；流日化忌落在溝通宮位，但對宮與財帛同時有化祿照入。
+          這不是阻礙，而是提醒你先把關鍵數字與交付邊界確認好——先收斂誤會，資源自然接得住。
+        </p>
+      </div>
+
+      {/* 雙欄對帳卡 */}
+      <div className="grid grid-cols-2 gap-2">
+        <div className="rounded-xl p-2.5" style={{ background: c.featureBg, border: `1px solid ${c.featureBord}` }}>
+          <div className="text-[10px] font-semibold mb-1" style={{ color: '#38bdf8' }}>
+            對帳欄 ①｜條件是否出現
+          </div>
+          <div className="text-[10px] leading-snug" style={{ color: c.textMuted }}>
+            記錄預測事件、時間窗與信心程度是否如期浮現
+          </div>
+        </div>
+        <div className="rounded-xl p-2.5" style={{ background: c.featureBg, border: `1px solid ${c.featureBord}` }}>
+          <div className="text-[10px] font-semibold mb-1" style={{ color: '#34d399' }}>
+            對帳欄 ②｜是否覺察並行動
+          </div>
+          <div className="text-[10px] leading-snug" style={{ color: c.textMuted }}>
+            記錄當下有沒有在意識節點調整選擇，作為下輪調權依據
+          </div>
+        </div>
+      </div>
+
+      {/* 睡前九段輸出清單 */}
+      <div className="rounded-xl p-3" style={{ background: c.featureBg, border: `1px solid ${c.featureBord}` }}>
+        <div className="text-[10px] tracking-widest mb-2" style={{ color: c.tagText }}>
+          睡前對隔日・九段標準輸出
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1">
+          {DAILY_NINE_SECTIONS.map(item => (
+            <div key={item} className="text-[10px] truncate" style={{ color: c.textSecond }}>
+              {item}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FeatureVisual({ index, c }: { index: number; c: Colors }) {
+  if (index === 0) return <HiddenStemsNaYinVisual c={c} />;
+  if (index === 1) return <SiHuaNobleVisual c={c} />;
+  if (index === 2) return <WeightsAndRulesVisual c={c} />;
+  if (index === 3) return <AwarenessLoopVisual c={c} />;
   return null;
 }
 
-// ─── 主页 ─────────────────────────────────────────────────
+// ─── 主頁 ─────────────────────────────────────────────────
 export default function HomePage() {
   const router = useRouter();
   const { theme } = useTheme();
@@ -450,11 +758,9 @@ export default function HomePage() {
 
   const heroRef = useRef(null);
   const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
-  const heroY = useTransform(scrollYProgress, [0, 1], ['0%', '28%']);
+  const heroY = useTransform(scrollYProgress, [0, 1], ['0%', '24%']);
   const heroOpacity = useTransform(scrollYProgress, [0, 0.55], [1, 0]);
 
-  // 把 body / html 背景同步到 home 主题色，消除半透明 nav 透出 #fafaf9 的色差
-  // useLayoutEffect 保证在浏览器绘制前同步更新，避免与根 div 的 transition 不同步
   useLayoutEffect(() => {
     document.documentElement.style.background = c.bgBase;
     document.body.style.background = c.bgBase;
@@ -466,33 +772,42 @@ export default function HomePage() {
 
   return (
     <div style={{ background: c.bgBase, transition: 'background 0.35s ease' }} className="overflow-x-hidden">
-
       <StarField />
 
-      {/* 全局光晕 */}
+      {/* 全局光暈 */}
       <div className="fixed inset-0 pointer-events-none z-0">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[500px] rounded-full"
-          style={{ background: `radial-gradient(ellipse, ${c.glowTint} 0%, transparent 70%)` }} />
-        <div className="absolute top-1/3 left-1/4 w-96 h-96 rounded-full"
-          style={{ background: `radial-gradient(ellipse, ${c.glowBlue} 0%, transparent 70%)` }} />
-        <div className="absolute bottom-1/4 right-1/4 w-64 h-64 rounded-full"
-          style={{ background: `radial-gradient(ellipse, ${c.glowPurple} 0%, transparent 70%)` }} />
+        <div
+          className="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[500px] rounded-full"
+          style={{ background: `radial-gradient(ellipse, ${c.glowTint} 0%, transparent 70%)` }}
+        />
+        <div
+          className="absolute top-1/3 left-1/4 w-96 h-96 rounded-full"
+          style={{ background: `radial-gradient(ellipse, ${c.glowBlue} 0%, transparent 70%)` }}
+        />
+        <div
+          className="absolute bottom-1/4 right-1/4 w-64 h-64 rounded-full"
+          style={{ background: `radial-gradient(ellipse, ${c.glowPurple} 0%, transparent 70%)` }}
+        />
       </div>
 
-      {/* ── 顶部导航 ── nav 与 hero 同色（c.bgBase），无 blur 无 border，彻底无色差带；手機版右側按鈕列支援流暢左右滑動 */}
-      <nav className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-3 sm:px-8 py-3 sm:py-4 gap-2"
-        style={{
-          background: c.navBg,
-        }}>
-        <div className="text-[11px] sm:text-xs tracking-[0.25em] sm:tracking-[0.4em] font-medium transition-colors duration-300 flex-shrink-0 whitespace-nowrap"
-          style={{ color: c.goldSolid }}>
-          紫微命盤
+      {/* ── 頂部導覽列（手機版右側按鈕列支援流暢左右滑動） ── */}
+      <nav
+        className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-3 sm:px-8 py-3 sm:py-4 gap-2"
+        style={{ background: c.navBg }}
+      >
+        <div
+          className="text-[11px] sm:text-xs tracking-[0.22em] sm:tracking-[0.35em] font-medium transition-colors duration-300 flex-shrink-0 whitespace-nowrap"
+          style={{ color: c.goldSolid }}
+        >
+          因果命理系統
         </div>
         <div
           className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1 justify-start sm:justify-end overflow-x-auto no-scrollbar py-0.5"
           style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-x pan-y' }}
         >
-          <div className="flex-shrink-0"><ThemeToggle /></div>
+          <div className="flex-shrink-0">
+            <ThemeToggle />
+          </div>
           <ProfileLibraryDropdown
             compact
             onSelectProfile={profile => {
@@ -500,562 +815,549 @@ export default function HomePage() {
               router.push(`/chart?profile=${encodeURIComponent(profile.name)}`);
             }}
           />
-          <div className="flex-shrink-0"><ApiKeyModal /></div>
+          <div className="flex-shrink-0">
+            <ApiKeyModal />
+          </div>
           <motion.button
-            whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.97 }}
             onClick={() => router.push('/heming')}
-            className="flex-shrink-0 whitespace-nowrap text-[11px] sm:text-xs px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full transition-all duration-300"
-            style={{ border: `1px solid ${c.navBorder}`, color: c.textMuted }}>
+            className="flex-shrink-0 whitespace-nowrap text-[11px] sm:text-xs px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full transition-all duration-300 cursor-pointer"
+            style={{ border: `1px solid ${c.navBorder}`, color: c.textMuted }}
+          >
             合盤
           </motion.button>
           <motion.button
-            whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.97 }}
             onClick={() => router.push('/chart')}
-            className="flex-shrink-0 whitespace-nowrap text-[11px] sm:text-xs px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full transition-all duration-300"
-            style={{ border: `1px solid ${c.goldLine}`, color: c.goldSolid }}>
+            className="flex-shrink-0 whitespace-nowrap text-[11px] sm:text-xs px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full transition-all duration-300 cursor-pointer"
+            style={{ border: `1px solid ${c.goldLine}`, color: c.goldSolid }}
+          >
             立即起盤
           </motion.button>
         </div>
       </nav>
 
       {/* ══ HERO ══════════════════════════════════════════ */}
-      <section ref={heroRef} className="relative min-h-[82svh] lg:min-h-[92dvh] flex flex-col items-center justify-center px-6 z-10 pb-24 pt-10">
-        <motion.div style={{ y: heroY, opacity: heroOpacity, maxWidth: '960px' }} className="text-center w-full mx-auto mt-10">
-          {/* 标签行 */}
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
+      <section
+        ref={heroRef}
+        className="relative min-h-[86svh] lg:min-h-[94dvh] flex flex-col items-center justify-center px-6 z-10 pb-24 pt-16"
+      >
+        <motion.div
+          style={{ y: heroY, opacity: heroOpacity, maxWidth: '980px' }}
+          className="text-center w-full mx-auto mt-8"
+        >
+          {/* 標籤行 */}
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.1 }}
-            className="flex items-center justify-center gap-3 mb-8">
-            <div className="h-px w-12" style={{ background: `linear-gradient(to right, transparent, ${c.goldLine})` }} />
-            <span className="text-[11px] tracking-[0.45em] transition-colors duration-300" style={{ color: c.tagText }}>
-              紫微斗数 · 倪海厦体系
+            className="flex items-center justify-center gap-3 mb-7"
+          >
+            <div className="h-px w-10 sm:w-12" style={{ background: `linear-gradient(to right, transparent, ${c.goldLine})` }} />
+            <span className="text-[11px] tracking-[0.35em] transition-colors duration-300" style={{ color: c.tagText }}>
+              先看天時，再看個人 · 八大模組全鏈演算
             </span>
-            <div className="h-px w-12" style={{ background: `linear-gradient(to left, transparent, ${c.goldLine})` }} />
+            <div className="h-px w-10 sm:w-12" style={{ background: `linear-gradient(to left, transparent, ${c.goldLine})` }} />
           </motion.div>
 
-          {/* 主标题 */}
-          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }}
+          {/* 主標題 */}
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, delay: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
-            style={{ position: 'relative', display: 'inline-block' }}>
+            style={{ position: 'relative', display: 'inline-block' }}
+          >
             <h1
               className={`grad-text ${theme === 'dark' ? 'grad-text-dark' : 'grad-text-light'} font-bold leading-none mb-5`}
               style={{
-                fontSize: 'clamp(56px, 10vw, 124px)',
+                fontSize: 'clamp(48px, 9.2vw, 114px)',
                 letterSpacing: '0.07em',
-              }}>
-              紫微命盘
+              }}
+            >
+              因果命理
             </h1>
           </motion.div>
 
-          <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.45 }}
-            className="text-base md:text-lg tracking-[0.18em] mb-2"
-            style={{ color: c.textSecond, fontWeight: 500 }}>
-            紫微为门 · 天地人为路 · 倪海厦为师
+          <motion.p
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, delay: 0.4 }}
+            className="text-base md:text-lg tracking-[0.14em] mb-3"
+            style={{ color: c.textSecond, fontWeight: 500 }}
+          >
+            大環境層 → 因 → 緣 → 意識 → 行 → 果 → 驗證閉環
           </motion.p>
-          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
             transition={{ duration: 0.7, delay: 0.55 }}
-            className="text-xs md:text-sm tracking-[0.3em] mb-6"
-            style={{ color: c.textMuted, opacity: 0.85 }}>
-            AI 答疑 · 知行合一
+            className="text-xs md:text-sm tracking-[0.16em] mb-5"
+            style={{ color: c.goldSolid }}
+          >
+            只講今生因果，不講前世宿命或註定
           </motion.p>
-          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
             transition={{ duration: 0.7, delay: 0.65 }}
-            className="text-sm max-w-xl mx-auto leading-relaxed mb-10"
-            style={{ color: c.textMuted }}>
-            输入出生年月日时，生成专属紫微斗数命盘 — 后续天纪、地纪、人纪学习模块陆续开放。
+            className="text-sm max-w-2xl mx-auto leading-relaxed mb-9"
+            style={{ color: c.textMuted }}
+          >
+            統一立春換年、節氣換月、閏月月中分界，將 24 節氣、農民曆、八字藏干十神、紫微三方四正、三飛四化、五行納音、福星貴人生肖與九宮飛星整合在同一套可對帳的演算框架裡。命盤顯示傾向與時機，
+            <strong style={{ color: c.textPrimary, fontWeight: 600 }}>【意識】覺察與選擇是唯一可改向的節點</strong>。
           </motion.p>
 
           {/* CTA */}
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.85 }}
-            className="flex flex-col items-center gap-3">
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.8 }}
+            className="flex flex-col items-center gap-3"
+          >
             <div className="flex flex-wrap items-center justify-center gap-3">
               <motion.button
-                whileHover={{ y: -2, filter: 'brightness(1.06)' }} whileTap={{ scale: 0.97 }}
+                whileHover={{ y: -2, filter: 'brightness(1.06)' }}
+                whileTap={{ scale: 0.97 }}
                 onClick={() => router.push('/chart')}
-                className="px-12 py-4 font-semibold text-base tracking-widest rounded-full cursor-pointer"
-                style={{ background: c.ctaBg, color: c.ctaText }}>
-                立即起盘
+                className="px-10 py-3.5 font-semibold text-sm sm:text-base tracking-widest rounded-full cursor-pointer"
+                style={{ background: c.ctaBg, color: c.ctaText }}
+              >
+                立即起盤演算
+              </motion.button>
+              <motion.button
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.97 }}
+                onClick={() => router.push('/heming')}
+                className="px-7 py-3.5 font-medium text-sm sm:text-base tracking-widest rounded-full cursor-pointer"
+                style={{
+                  border: `1px solid ${c.goldLine}`,
+                  color: c.goldSolid,
+                  background: c.starBg,
+                }}
+              >
+                雙人／多維合盤
               </motion.button>
             </div>
             <div className="flex items-center gap-2 mt-1">
-              <span className="text-xs" style={{ color: c.textMuted }}>使用 AI 命理解讀功能：</span>
+              <span className="text-xs" style={{ color: c.textMuted }}>
+                啟用 AI 溫和解讀與每日九段預測：
+              </span>
               <ApiKeyModal />
             </div>
           </motion.div>
 
-          {/* 十四主星 */}
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-            transition={{ delay: 1.05, duration: 0.8 }}
-            className="mt-12 grid grid-cols-7 gap-1.5 max-w-[540px] mx-auto">
-            {STARS.map((star, i) => (
-              <motion.div key={star.name}
-                initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 1.05 + i * 0.03, duration: 0.35 }}
-                className="flex items-center justify-center px-2 py-1 rounded-full"
-                style={{ background: c.starBg, border: `1px solid ${c.starBorder}` }}>
-                <span className="text-[11px] tracking-wide" style={{ color: c.starText }}>{star.name}</span>
-              </motion.div>
-            ))}
+          {/* 八大必備模組（每次演算缺一即不合格） */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 1.0, duration: 0.8 }}
+            className="mt-11 max-w-3xl mx-auto"
+          >
+            <div className="text-[10px] tracking-[0.35em] uppercase mb-3" style={{ color: c.tagText }}>
+              每次預測必含八大模組 · 缺一即補齊重發
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {MANDATORY_MODULES.map((m, i) => (
+                <motion.div
+                  key={m.name}
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: 1.0 + i * 0.04, duration: 0.35 }}
+                  className="px-3 py-2 rounded-xl text-left"
+                  style={{ background: c.starBg, border: `1px solid ${c.starBorder}` }}
+                >
+                  <div className="text-xs font-semibold tracking-wide" style={{ color: c.starText }}>
+                    {m.name}
+                  </div>
+                  <div className="text-[10px] mt-0.5 leading-snug" style={{ color: c.textMuted }}>
+                    {m.sub}
+                  </div>
+                </motion.div>
+              ))}
+            </div>
           </motion.div>
         </motion.div>
 
-        {/* 滚动提示（绝对定位，不影响 hero opacity 计算） */}
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-          transition={{ delay: 2, duration: 1 }}
-          className="absolute bottom-6 left-0 right-0 flex flex-col items-center gap-2 pointer-events-none">
-          <span className="text-[9px] tracking-[0.4em] uppercase" style={{ color: c.scrollText }}>探索更多</span>
-          <motion.div animate={{ y: [0, 6, 0] }} transition={{ repeat: Infinity, duration: 2, ease: 'easeInOut' }}
-            className="w-px h-8" style={{ background: `linear-gradient(to bottom, ${c.scrollLine}, transparent)` }} />
+        {/* 滾動提示 */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 1.8, duration: 1 }}
+          className="absolute bottom-6 left-0 right-0 flex flex-col items-center gap-2 pointer-events-none"
+        >
+          <span className="text-[9px] tracking-[0.4em] uppercase" style={{ color: c.scrollText }}>
+            往下看因果架構
+          </span>
+          <motion.div
+            animate={{ y: [0, 6, 0] }}
+            transition={{ repeat: Infinity, duration: 2, ease: 'easeInOut' }}
+            className="w-px h-8"
+            style={{ background: `linear-gradient(to bottom, ${c.scrollLine}, transparent)` }}
+          />
         </motion.div>
       </section>
 
-      {/* ══ 哲学引言 ══════════════════════════════════════ */}
-      <section className="relative z-10 overflow-hidden min-h-[82svh] lg:min-h-[92vh] flex items-center" style={{ padding: '72px 24px' }}>
+      {/* ══ 哲學核心：意識層與今生因果 ═════════════════════ */}
+      <section className="relative z-10 overflow-hidden min-h-[76svh] flex items-center" style={{ padding: '80px 24px' }}>
         <WeakBoundary line={c.navBorder} />
-        <div className="absolute inset-0"
+        <div
+          className="absolute inset-0"
           style={{
-            background: theme === 'dark'
-              ? 'linear-gradient(to bottom, #020810 0%, #020810 6%, #030a18 22%, #0d0820 40%, #0a0618 68%, #030a18 86%, #020810 100%)'
-              : 'linear-gradient(to bottom, #f5efe0 0%, #f5efe0 6%, #c08055 18%, #6a2810 32%, #1e0a02 50%, #1e0a02 70%, #6a2810 84%, #f5efe0 100%)',
-            transition: 'background 0.4s ease',
-          }} />
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none overflow-hidden">
-          <span className="font-bold" style={{ fontSize: 'clamp(220px, 38vw, 460px)', color: 'rgba(212,168,67,0.012)', lineHeight: 1, fontFamily: 'serif' }}>命</span>
-        </div>
-        <FadeIn className="relative mx-auto text-center w-full" y={20}>
-          <div className="flex items-center justify-center gap-4 mb-8">
-            <div className="h-px w-16" style={{ background: 'linear-gradient(to right, transparent, rgba(212,168,67,0.45))' }} />
-            <span className="text-[10px] tracking-[0.55em] uppercase" style={{ color: 'rgba(212,168,67,0.5)' }}>命 · 运 · 观</span>
-            <div className="h-px w-16" style={{ background: 'linear-gradient(to left, transparent, rgba(212,168,67,0.45))' }} />
-          </div>
-          <div className="space-y-3" style={{ maxWidth: '840px', margin: '0 auto' }}>
-            {[
-              { text: '提前窥探命运的意义', size: 'clamp(17px, 2.2vw, 28px)', color: 'rgba(215,228,252,0.72)', delay: 0.1 },
-              { text: '不在于预知未来', size: 'clamp(21px, 2.6vw, 32px)', color: 'rgba(220,232,250,0.74)', delay: 0.25 },
-              { text: '而在于不断认识自己', size: 'clamp(24px, 3vw, 40px)', color: 'rgba(218,230,248,0.8)', delay: 0.34 },
-            ].map((line, i) => (
-              <motion.p key={i}
-                initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.7, delay: line.delay }}
-                className="tracking-wider" style={{ fontSize: line.size, color: line.color, fontWeight: 400 }}>
-                {line.text}
-              </motion.p>
-            ))}
-            <motion.p
-              initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.45 }}
-              className={`grad-text ${theme === 'dark' ? 'grad-text-dark' : 'grad-text-light'} font-bold`}
-              style={{ fontSize: 'clamp(24px, 3.4vw, 48px)', letterSpacing: '0.05em', lineHeight: 1.35 }}>
-              最终书写属于自己的人生剧本
-            </motion.p>
-          </div>
-        </FadeIn>
-      </section>
-
-      {/* ══ 4 大学习板块时间轴 ════════════════════════════ */}
-      <section className="relative z-10 py-20 lg:py-24 px-6"
-        style={{
-          background: theme === 'dark'
-            ? 'linear-gradient(to bottom, transparent 0%, rgba(184,146,42,0.03) 50%, transparent 100%)'
-            : 'linear-gradient(to bottom, transparent 0%, rgba(184,146,42,0.04) 50%, transparent 100%)',
-        }}>
-        <FadeIn className="text-center mb-14">
-          <div className="flex items-center justify-center gap-3 mb-3">
-            <div className="h-px w-12" style={{ background: `linear-gradient(to right, transparent, ${c.goldLine})` }} />
-            <span className="text-[10px] tracking-[0.4em] uppercase" style={{ color: c.goldSolid, opacity: 0.7 }}>Curriculum</span>
-            <div className="h-px w-12" style={{ background: `linear-gradient(to left, transparent, ${c.goldLine})` }} />
-          </div>
-          <div className="text-2xl lg:text-3xl font-bold mb-2 tracking-[0.15em]" style={{ color: c.textPrimary }}>
-            倪师方法论 · 渐次展开
-          </div>
-          <div className="text-xs lg:text-sm tracking-[0.1em]" style={{ color: c.textMuted }}>
-            从紫微入门，逐步开放天纪 / 地纪 / 人纪学习模块
-          </div>
-        </FadeIn>
-
-        <div className="max-w-sm lg:max-w-5xl mx-auto relative">
-          {/* 横向连接线（仅桌面）*/}
-          <div className="hidden lg:block absolute top-7 left-[12.5%] right-[12.5%] h-0.5"
-            style={{
-              background: `linear-gradient(90deg, ${c.goldSolid} 0%, ${c.goldSolid} 25%, ${c.goldLine} 25%)`,
-              opacity: 0.6,
-            }} />
-
-          {/* 纵向连接线（仅手机）—— 圆点贴在线上，做"地铁线路图"风格 */}
-          <div className="lg:hidden absolute left-7 top-7 bottom-7 w-px -translate-x-1/2"
-            style={{
-              background: `linear-gradient(180deg, ${c.goldSolid} 0%, ${c.goldSolid} 22%, ${c.goldLine} 22%)`,
-              opacity: 0.6,
-            }} />
-
-          <div className="flex flex-col gap-5 lg:grid lg:grid-cols-4 lg:gap-4">
-            {SECTIONS.map((s, i) => {
-              const ready = s.status === 'ready';
-              return (
-                <motion.div key={s.key}
-                  initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.15, duration: 0.5 }}
-                  viewport={{ once: true }}
-                  className="relative flex flex-row lg:flex-col items-center lg:items-center text-left lg:text-center gap-4 lg:gap-0">
-                  {/* 节点圆 */}
-                  <div className="relative w-14 h-14 shrink-0 rounded-full flex items-center justify-center lg:mb-3"
-                    style={{
-                      background: ready
-                        ? `linear-gradient(135deg, ${c.goldSolid} 0%, ${c.goldSolid}cc 100%)`
-                        : (theme === 'dark' ? 'rgba(184,146,42,0.05)' : '#fdf8ee'),
-                      border: ready ? 'none' : `2px dashed ${c.goldLine}`,
-                      color: ready ? '#fff' : c.textMuted,
-                      boxShadow: ready ? `0 4px 16px ${c.goldSolid}55` : 'none',
-                    }}>
-                    <span className="text-2xl">{s.icon}</span>
-                    {ready && (
-                      <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center text-[10px] text-white"
-                        style={{ background: '#10b981', boxShadow: '0 2px 6px rgba(16,185,129,0.4)' }}>
-                        ✓
-                      </div>
-                    )}
-                  </div>
-                  {/* 文字组：手机端右排单列；桌面端居中堆叠 */}
-                  <div className="flex-1 lg:flex-none flex flex-col items-start lg:items-center min-w-0">
-                    {/* 顶行：时间标签 + 板块名 + note（手机端 inline；桌面端依然分行） */}
-                    <div className="flex items-baseline gap-2 lg:flex-col lg:gap-0 lg:mb-1">
-                      <div className="text-[10px] tracking-[0.25em] lg:mb-1.5"
-                        style={{ color: ready ? '#10b981' : c.textMuted, fontWeight: 500 }}>
-                        {s.when}
-                      </div>
-                      <div className="text-base lg:text-xl font-semibold tracking-[0.15em]"
-                        style={{ color: c.textPrimary }}>
-                        {s.name}
-                      </div>
-                      {s.note && (
-                        <div className="text-[9px] tracking-[0.15em] px-2 py-0.5 rounded-full lg:hidden"
-                          style={{
-                            color: c.goldSolid,
-                            background: theme === 'dark' ? 'rgba(184,146,42,0.1)' : 'rgba(184,146,42,0.08)',
-                            border: `1px solid ${c.goldLine}`,
-                            opacity: 0.85,
-                          }}>
-                          {s.note}
-                        </div>
-                      )}
-                    </div>
-                    {/* 桌面专属 note（手机已在顶行 inline 展示）*/}
-                    {s.note && (
-                      <div className="hidden lg:block text-[9px] tracking-[0.15em] mb-1.5 px-2 py-0.5 rounded-full"
-                        style={{
-                          color: c.goldSolid,
-                          background: theme === 'dark' ? 'rgba(184,146,42,0.1)' : 'rgba(184,146,42,0.08)',
-                          border: `1px solid ${c.goldLine}`,
-                          opacity: 0.85,
-                        }}>
-                        {s.note}
-                      </div>
-                    )}
-                    {/* 简介 */}
-                    <div className="text-[11px] lg:text-xs leading-relaxed lg:max-w-[200px] mt-0.5 lg:mt-0"
-                      style={{ color: c.textSecond }}>
-                      {s.desc}
-                    </div>
-                  </div>
-                </motion.div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* ══ 功能详解 ══════════════════════════════════════ */}
-      <section className="relative z-10">
-        {FEATURES.map((feature, i) => (
-          <div key={i}
-            className={`flex items-center px-6 md:px-10 lg:px-14 py-20 md:py-24 ${i <= 2 ? 'min-h-[82svh] lg:min-h-[92vh]' : ''}`}
-            style={{ background: i % 2 === 1 ? c.altSection : 'transparent' }}>
-            <div className="mx-auto w-full" style={{ maxWidth: '1280px' }}>
-              <div className={`grid grid-cols-1 ${i % 2 === 0 ? 'lg:grid-cols-[0.45fr_0.55fr]' : 'lg:grid-cols-[0.55fr_0.45fr]'} gap-10 lg:gap-16 items-start ${i % 2 === 1 ? 'lg:grid-flow-dense' : ''}`}>
-                {/* 文字区 */}
-                <div className={i % 2 === 1 ? 'lg:col-start-2' : ''}>
-                  <FadeIn delay={0}>
-                    <div className="flex items-center gap-3 mb-6">
-                      <div className="h-px w-8" style={{ background: c.goldLine }} />
-                      <span className="text-[10px] tracking-[0.5em] uppercase" style={{ color: c.tagText }}>{feature.tag}</span>
-                    </div>
-                  </FadeIn>
-                  <FadeIn delay={0.1}>
-                    <h2 className={`grad-text ${theme === 'dark' ? 'grad-text-dark' : 'grad-text-light'} font-bold leading-tight mb-5 tracking-tight`}
-                      style={{
-                        fontSize: i < 2 ? 'clamp(36px, 4vw, 56px)' : 'clamp(30px, 3.5vw, 48px)',
-                        whiteSpace: 'pre-line',
-                      }}>
-                      {feature.title}
-                    </h2>
-                  </FadeIn>
-                  <FadeIn delay={0.2}>
-                    <p className="text-base mb-8 leading-relaxed" style={{ color: c.textSecond }}>{feature.subtitle}</p>
-                  </FadeIn>
-                  <div className="space-y-4">
-                    {feature.points.map((point, j) => (
-                      <FadeIn key={j} delay={0.25 + j * 0.08}>
-                        <div className="flex gap-3">
-                          <div className="flex-shrink-0 mt-2 w-1 h-1 rounded-full" style={{ background: c.goldSolid, opacity: 0.6 }} />
-                          <p className="text-sm leading-relaxed" style={{ color: c.textMuted }}>{point}</p>
-                        </div>
-                      </FadeIn>
-                    ))}
-                  </div>
-                </div>
-                {/* 视觉装饰区 */}
-                <div className={i % 2 === 1 ? 'lg:col-start-1 lg:row-start-1' : ''}>
-                  <FadeIn delay={0.15}>
-                    <div className="relative rounded-2xl overflow-hidden p-8 md:p-12"
-                      style={{
-                        border: `1px solid ${c.featureBord}`,
-                        background: c.featureBg,
-                        minHeight: i <= 1 ? '540px' : i === 2 ? '460px' : '320px',
-                        boxShadow: c.cardShadow,
-                      }}>
-                      <FeatureVisual index={i} colors={c} />
-                    </div>
-                  </FadeIn>
-                </div>
-              </div>
-            </div>
-          </div>
-        ))}
-      </section>
-
-      {/* ══ 天·地·人 三分理论 ════════════════════════════ */}
-      <section className="relative z-10 flex items-center px-6 md:px-10 lg:px-14 py-20"
-        style={{ background: c.altSection, minHeight: '82svh' }}>
-        <WeakBoundary line={c.navBorder} />
-        <div className="mx-auto w-full" style={{ maxWidth: '1280px' }}>
+            background:
+              theme === 'dark'
+                ? 'linear-gradient(to bottom, #020810 0%, #020810 6%, #030a18 22%, #0d0820 42%, #0a0618 68%, #030a18 86%, #020810 100%)'
+                : 'linear-gradient(to bottom, #f5efe0 0%, #f5efe0 6%, #c08055 18%, #6a2810 34%, #1e0a02 52%, #1e0a02 70%, #6a2810 85%, #f5efe0 100%)',
+          }}
+        />
+        <div className="relative z-10 max-w-4xl mx-auto text-center">
           <FadeIn>
-            <div className="text-center mb-10">
-              <div className="flex items-center justify-center gap-3 mb-6">
-                <div className="h-px w-12" style={{ background: `linear-gradient(to right, transparent, ${c.goldLine})` }} />
-                <span className="text-[10px] tracking-[0.5em] uppercase" style={{ color: c.tagText }}>Ni Haixia · Philosophy</span>
-                <div className="h-px w-12" style={{ background: `linear-gradient(to left, transparent, ${c.goldLine})` }} />
-              </div>
-              <h2 className={`grad-text ${theme === 'dark' ? 'grad-text-dark' : 'grad-text-light'} font-bold mb-5 tracking-tight`}
-                style={{ fontSize: 'clamp(32px, 4vw, 48px)' }}>
-                天 · 地 · 人
-              </h2>
-              <p className="max-w-2xl mx-auto text-sm leading-relaxed" style={{ color: c.textSecond }}>
-                倪海厦老师的核心命运观：命运从来不是人生的全部。<br />
-                他将影响人生的力量分为三个同等重要的维度。
-              </p>
-            </div>
+            <p className="text-[11px] tracking-[0.55em] uppercase mb-7" style={{ color: 'rgba(232,196,112,0.8)' }}>
+              意識層 · 核心思維
+            </p>
+            <blockquote
+              className="font-bold leading-[1.35] mb-6"
+              style={{
+                fontSize: 'clamp(28px, 4.8vw, 54px)',
+                color: '#f8f3e8',
+                textShadow: '0 6px 32px rgba(0,0,0,0.45)',
+              }}
+            >
+              命盤顯示傾向與時機
+              <br />
+              不顯示結局
+            </blockquote>
+            <p
+              className="text-sm sm:text-base max-w-2xl mx-auto leading-relaxed mb-10"
+              style={{ color: 'rgba(241,234,220,0.82)' }}
+            >
+              架構是規則，命盤是個案。規則先獨立寫清楚，判讀才有意識——知道每句話的依據模組與時間層級，指不出依據的話不說。
+              預測的真正用途是提高覺察：化忌落點先收斂，化祿流入先承接。
+            </p>
           </FadeIn>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4">
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-left">
             {[
-              { glyph: '天', label: '先天命运', pct: '⅓', color: c.goldSolid, borderColor: c.goldLine, desc: '紫微斗数所揭示的，是一个人的先天命盘格局——出生时间决定的星曜布局、五行局数、命宫主星。这只是命运的三分之一，是人生的底色，而非全貌。', sub: '命盘 · 星曜 · 五行' },
-              { glyph: '地', label: '地理环境', pct: '⅓', color: 'rgba(96,165,250,0.9)', borderColor: 'rgba(96,165,250,0.3)', desc: '你所在的地理环境、城市、国家、风水格局，乃至家庭背景与社会结构，共同构成了命运的第二个维度。同一命盘，生在不同地方，际遇可以天壤之别。', sub: '地域 · 风水 · 环境' },
-              { glyph: '人', label: '人心意念', pct: '⅓', color: 'rgba(100,216,139,0.9)', borderColor: 'rgba(100,216,139,0.3)', desc: '个人的意志、心态、选择与行动，才是改变命运最主动的力量。倪师强调：了解命盘是为了更好地做人，而不是坐等命运安排。精进自己，是最强的破局之道。', sub: '意志 · 选择 · 行动' },
+              {
+                label: '天時優先',
+                title: '大環境壓細節',
+                desc: '先看節氣、流年氣象與九宮方位，再進十年大運大限與流年流月；細節只定何時何地何種形式，不推翻大方向。',
+              },
+              {
+                label: '意識改向',
+                title: '只講今生因果',
+                desc: '不談前世今生、宿命或註定。健康、財務、法律、合約與當下的實際選擇，永遠可以優先修正走向。',
+              },
+              {
+                label: '實證校準',
+                title: '事前預測・事後對帳',
+                desc: '每次預測標明時間窗與信心程度，事後分開對帳「條件是否出現」與「當時是否覺察並行動」。',
+              },
             ].map((item, i) => (
-              <FadeIn key={item.glyph} delay={0.1 + i * 0.12}>
-                <motion.div whileHover={{ y: -4 }} transition={{ duration: 0.1 }}
-                  className="rounded-2xl p-7 h-full flex flex-col"
-                  style={{ background: c.cardBg, border: `1px solid ${item.borderColor}`, boxShadow: c.cardShadow }}>
-                  <div className="flex items-start justify-between mb-5">
-                    <div className="text-5xl font-bold leading-none" style={{ color: item.color }}>{item.glyph}</div>
-                    <div className="text-right">
-                      <div className="text-2xl font-bold" style={{ color: item.color }}>{item.pct}</div>
-                      <div className="text-[9px] mt-0.5 tracking-widest" style={{ color: c.textMuted }}>of life</div>
-                    </div>
+              <FadeIn key={item.title} delay={i * 0.1}>
+                <div
+                  className="rounded-2xl p-5 h-full"
+                  style={{
+                    background: 'rgba(255,255,255,0.06)',
+                    border: '1px solid rgba(232,196,112,0.25)',
+                    backdropFilter: 'blur(6px)',
+                  }}
+                >
+                  <div className="text-[10px] tracking-[0.3em] uppercase mb-1.5" style={{ color: '#f0d070' }}>
+                    {item.label}
                   </div>
-                  <div className="mb-3">
-                    <div className="text-sm font-medium mb-0.5" style={{ color: item.color }}>{item.label}</div>
-                    <div className="text-[10px] tracking-wider" style={{ color: c.textMuted }}>{item.sub}</div>
+                  <div className="text-base font-semibold mb-2" style={{ color: '#fffaf0' }}>
+                    {item.title}
                   </div>
-                  <div className="h-px mb-4" style={{ background: item.borderColor }} />
-                  <p className="text-xs leading-relaxed flex-1" style={{ color: c.textSecond }}>{item.desc}</p>
-                </motion.div>
+                  <p className="text-xs leading-relaxed" style={{ color: 'rgba(241,234,220,0.78)' }}>
+                    {item.desc}
+                  </p>
+                </div>
               </FadeIn>
             ))}
           </div>
-          <FadeIn delay={0.3}>
-            <div className="mt-10 text-center">
-              <p className="text-sm leading-relaxed" style={{ color: c.textSecond }}>
-                「命运不是人生的全部，加上地理位置和人念，才是。」
-              </p>
-              <p className="mt-2 text-[10px] tracking-widest" style={{ color: c.tagText }}>— 倪海厦</p>
-            </div>
-          </FadeIn>
         </div>
       </section>
 
-      {/* ══ 倪海厦介绍 ════════════════════════════════════ */}
-      <section className="relative z-10 flex items-center px-6 md:px-10 lg:px-14 py-20" style={{ minHeight: '82svh' }}>
+      {/* ══ 因果演算全鏈路（取代舊版 5月/6月/7月路線圖） ══════ */}
+      <section className="relative z-10 py-24 px-6">
         <WeakBoundary line={c.navBorder} />
-        <div className="mx-auto w-full" style={{ maxWidth: '1280px' }}>
-          <FadeIn>
-            <div className="text-center mb-10">
-              <div className="flex items-center justify-center gap-3 mb-6">
-                <div className="h-px w-12" style={{ background: `linear-gradient(to right, transparent, ${c.goldLine})` }} />
-                <span className="text-[10px] tracking-[0.5em] uppercase" style={{ color: c.tagText }}>Master · 1953 – 2012</span>
-                <div className="h-px w-12" style={{ background: `linear-gradient(to left, transparent, ${c.goldLine})` }} />
-              </div>
-              <h2 className={`grad-text ${theme === 'dark' ? 'grad-text-dark' : 'grad-text-light'} font-bold mb-6 tracking-tight`}
-                style={{ fontSize: 'clamp(32px, 4vw, 48px)' }}>
-                倪海厦老师
-              </h2>
-              <p className="max-w-2xl mx-auto leading-relaxed text-sm" style={{ color: c.textSecond }}>
-                当代华人圈最具影响力的中医与术数大家之一<br />
-                美国汉唐中医学院创办人 ·「人纪」「天纪」两大教学体系传世
-              </p>
-            </div>
+        <div className="max-w-5xl mx-auto">
+          <FadeIn className="text-center mb-14">
+            <p className="text-[11px] tracking-[0.45em] uppercase mb-3" style={{ color: c.tagText }}>
+              系統總架構 · 整個系統在轉動
+            </p>
+            <h2
+              className={`grad-text ${theme === 'dark' ? 'grad-text-dark' : 'grad-text-light'} font-bold leading-tight mb-4`}
+              style={{ fontSize: 'clamp(28px, 4.5vw, 48px)' }}
+            >
+              從天時到驗證閉環的完整因果鏈
+            </h2>
+            <p className="text-sm max-w-2xl mx-auto leading-relaxed" style={{ color: c.textMuted }}>
+              同一套干支座標，對不同命盤、不同年／月／日／時皆層層疊加轉動；判讀順序固定，不跳層、不重複計分。
+            </p>
           </FadeIn>
 
-          <FadeIn delay={0.1}>
-            <div className="rounded-2xl p-8 md:p-10 mb-8"
-              style={{ border: `1px solid ${c.niBorder}`, background: c.niBg, boxShadow: c.cardShadow }}>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-                {[
-                  { label: '生于', value: '1954年', sub: '台湾' },
-                  { label: '离世', value: '2012年', sub: '1月31日 · 享年58' },
-                  { label: '传承', value: '紫微斗数', sub: '经方中医 · 易经' },
-                ].map(item => (
-                  <div key={item.label} className="text-center rounded-xl px-4 py-3"
-                    style={{ border: `1px solid ${c.niDivider}`, background: 'rgba(255,255,255,0.02)' }}>
-                    <div className="text-[10px] tracking-[0.3em] mb-1" style={{ color: c.textFaint }}>{item.label}</div>
-                    <div className="text-2xl font-semibold mb-0.5" style={{ color: c.goldSolid }}>{item.value}</div>
-                    <div className="text-[11px]" style={{ color: c.textMuted }}>{item.sub}</div>
-                  </div>
-                ))}
-              </div>
-              <div className="h-px mb-8" style={{ background: c.niDivider }} />
-              <div className="space-y-4 text-sm leading-relaxed max-w-3xl mx-auto" style={{ color: c.textSecond }}>
-                <p>
-                  <strong style={{ color: c.goldSolid }}>生平履历</strong>：
-                  倪海厦先生（1954–2012）出生于台湾，早年师承多位中医名家，专研经方派（《伤寒论》传承）。
-                  中年赴美行医，在美国创立<strong>汉唐中医学院</strong>，二十余年间系统传授中医与传统术数。
-                  2012 年 1 月 31 日因肝癌在台湾离世，享年 58 岁。
-                </p>
-                <p>
-                  <strong style={{ color: c.goldSolid }}>教学体系</strong>：
-                  倪师将毕生所学整理为两大公开教学系列。
-                  <strong>「人纪」</strong>涵盖《针灸大成》《神农本草经》《黄帝内经》《伤寒论》《金匮要略》——
-                  这是「人之纪」，奠定中医学习的完整路径；
-                  <strong>「天纪」</strong>涵盖紫微斗数与《易经》——这是「天之纪」，是术数研究的体系化成果。
-                  两者相合，是倪师留给后世最完整的传承。
-                </p>
-                <p>
-                  <strong style={{ color: c.goldSolid }}>紫微立场</strong>：
-                  倪师在紫微斗数上明确属<strong>南派三合派</strong>，主张「以命宫为本、以三方四正为用、以四化为纲」。
-                  他在《天纪》课程中明言：「<em>飞星（四化）飞来飞去太复杂，不搞这个，毕竟大道至简</em>」——
-                  这一立场将其与繁琐的飞星派清晰区分。
-                </p>
-                <p>
-                  <strong style={{ color: c.goldSolid }}>治学态度</strong>：
-                  倪师反对死记硬背口诀，强调「理解原理胜过背诵」「逻辑可复核胜过神秘玄学」。
-                  这种态度让紫微斗数从师徒密传的封闭体系，走向系统化、可验证、可学习的现代知识体系。
-                </p>
-                <p>
-                  <strong style={{ color: c.goldSolid }}>当代影响</strong>：
-                  倪师的讲课视频在 B 站、YouTube 与各大平台广泛流传，是新一代命理与中医爱好者公认的入门必修。
-                  他不仅是紫微斗数的传承者，更是把传统命理与中医带入现代知识体系的关键人物之一。
-                </p>
-                <p style={{ fontSize: '11px', color: c.textMuted, fontStyle: 'italic', marginTop: '12px' }}>
-                  本平台所有解读基于倪师《天纪》公开教学讲义、《紫微斗数全书》明版、传统三合派古籍整理而成，
-                  仅作文化与个人成长参考。倪师本人与本平台无任何商业关联。
-                </p>
-              </div>
-            </div>
-          </FadeIn>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {NI_TEACHINGS.map((teaching, i) => (
-              <FadeIn key={i} delay={0.1 + i * 0.08}>
-                <motion.div whileHover={{ y: -3 }} transition={{ duration: 0.1 }}
-                  className="rounded-xl p-6 h-full"
-                  style={{ border: `1px solid ${c.niCardBord}`, background: c.niCardBg, boxShadow: c.niCardShadow }}>
-                  <div className="flex items-start gap-3 mb-3">
-                    <div className="flex-shrink-0 w-5 h-5 rounded-full border flex items-center justify-center mt-0.5"
-                      style={{ borderColor: c.goldLine }}>
-                      <span className="text-[9px]" style={{ color: c.goldSolid }}>{i + 1}</span>
+          <div className="relative flex flex-col gap-4">
+            {CAUSAL_CHAIN.map((node, i) => (
+              <FadeIn key={node.step} delay={i * 0.05}>
+                <div
+                  className="rounded-2xl p-5 sm:p-6 transition-all"
+                  style={{
+                    background: c.cardBg,
+                    border: `1px solid ${c.cardBorder}`,
+                    boxShadow: c.cardShadow,
+                  }}
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-start gap-4">
+                    <div className="flex items-center gap-3 sm:w-64 flex-shrink-0">
+                      <span
+                        className="w-10 h-10 rounded-xl flex items-center justify-center text-xs font-bold flex-shrink-0"
+                        style={{
+                          background: `${node.accent}1f`,
+                          border: `1px solid ${node.accent}66`,
+                          color: node.accent,
+                        }}
+                      >
+                        {node.step}
+                      </span>
+                      <div>
+                        <h3 className="text-sm sm:text-base font-bold leading-snug" style={{ color: c.textPrimary }}>
+                          {node.stage}
+                        </h3>
+                        <p className="text-[11px] mt-0.5" style={{ color: node.accent }}>
+                          {node.tagline}
+                        </p>
+                      </div>
                     </div>
-                    <h3 className="text-sm font-medium leading-relaxed" style={{ color: c.goldSolid }}>{teaching.title}</h3>
+
+                    <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {node.items.map(item => (
+                        <div
+                          key={item}
+                          className="rounded-xl px-3.5 py-2.5 text-xs leading-relaxed flex items-start gap-2"
+                          style={{ background: c.featureBg, border: `1px solid ${c.featureBord}`, color: c.textSecond }}
+                        >
+                          <span className="mt-1 w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: node.accent }} />
+                          <span>{item}</span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                  <p className="text-xs leading-relaxed pl-8" style={{ color: c.textSecond }}>{teaching.body}</p>
-                </motion.div>
+                </div>
               </FadeIn>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ══ 合盘入口 ══════════════════════════════════════ */}
-      <section className="relative z-10 px-6 md:px-10 lg:px-14 py-20">
-        <div className="mx-auto" style={{ maxWidth: '1280px' }}>
-          <div className="rounded-2xl p-10 md:p-14 text-center"
-            style={{
-              background: theme === 'dark' ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.8)',
-              border: `1px solid ${c.cardBorder}`,
-              boxShadow: c.cardShadow,
-            }}>
-            <FadeIn>
-              <div className="flex items-center justify-center gap-3 mb-6">
-                <div className="h-px w-8" style={{ background: c.goldLine }} />
-                <span className="text-[10px] tracking-[0.5em] uppercase" style={{ color: c.tagText }}>Compatibility · Analysis</span>
-                <div className="h-px w-8" style={{ background: c.goldLine }} />
+      {/* ══ 四大演算法核心深解 ═══════════════════════════════ */}
+      <section className="relative z-10 py-16 px-6" style={{ background: c.altSection }}>
+        <WeakBoundary line={c.navBorder} />
+        <div className="max-w-6xl mx-auto flex flex-col gap-24">
+          {ALGORITHM_FEATURES.map((feat, idx) => {
+            const reversed = idx % 2 === 1;
+            return (
+              <div
+                key={feat.tag}
+                className={`grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center`}
+              >
+                <FadeIn className={`lg:col-span-6 ${reversed ? 'lg:order-2' : 'lg:order-1'}`}>
+                  <div className="text-[11px] tracking-[0.35em] uppercase mb-3" style={{ color: c.tagText }}>
+                    {feat.tag}
+                  </div>
+                  <h2
+                    className={`grad-text ${theme === 'dark' ? 'grad-text-dark' : 'grad-text-light'} font-bold leading-tight whitespace-pre-line mb-3`}
+                    style={{ fontSize: 'clamp(28px, 3.6vw, 42px)' }}
+                  >
+                    {feat.title}
+                  </h2>
+                  <p className="text-sm font-medium mb-5" style={{ color: c.goldSolid }}>
+                    {feat.subtitle}
+                  </p>
+                  <ul className="space-y-3">
+                    {feat.points.map(pt => (
+                      <li key={pt} className="flex items-start gap-2.5 text-xs sm:text-sm leading-relaxed" style={{ color: c.textSecond }}>
+                        <span
+                          className="mt-2 w-1.5 h-1.5 rounded-full flex-shrink-0"
+                          style={{ background: c.goldSolid }}
+                        />
+                        <span>{pt}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </FadeIn>
+
+                <FadeIn delay={0.1} className={`lg:col-span-6 ${reversed ? 'lg:order-1' : 'lg:order-2'}`}>
+                  <FeatureVisual index={idx} c={c} />
+                </FadeIn>
               </div>
-              <h2 className={`grad-text ${theme === 'dark' ? 'grad-text-dark' : 'grad-text-light'} font-bold mb-4 tracking-tight`}
-                style={{ fontSize: 'clamp(26px, 3.5vw, 40px)' }}>
-                紫微合盘
-              </h2>
-              <p className="text-sm leading-relaxed mb-8 max-w-lg mx-auto" style={{ color: c.textSecond }}>
-                输入两个人的出生信息，AI 基于倪海厦体系分析夫妻宫互参、命宫兼容性与三方四正交互，<br className="hidden md:block" />
-                给出感情匹配度、合伙可行性与最佳相处建议。
-              </p>
-              <div className="flex justify-center gap-3 flex-wrap mb-6">
-                {['感情匹配度分析', '合伙创业评估', '亲子缘分解读', '婚前相性评估'].map(item => (
-                  <span key={item} style={{
-                    fontSize: '12px', padding: '5px 14px', borderRadius: '20px',
-                    background: theme === 'dark' ? 'rgba(212,168,67,0.08)' : 'rgba(212,168,67,0.12)',
-                    border: `1px solid ${c.goldLine}`,
-                    color: c.goldSolid,
-                  }}>
-                    {item}
-                  </span>
-                ))}
-              </div>
-              <motion.button
-                whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
-                onClick={() => router.push('/heming')}
-                className="px-10 py-3 font-medium text-sm tracking-widest rounded-full"
-                style={{
-                  background: theme === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(140,100,20,0.1)',
-                  border: `1px solid ${c.goldLine}`,
-                  color: c.goldSolid,
-                  cursor: 'pointer',
-                }}>
-                开始合盘分析
-              </motion.button>
-            </FadeIn>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* ══ 系統工程紀律（三大硬規則） ═══════════════════════ */}
+      <section className="relative z-10 py-24 px-6">
+        <WeakBoundary line={c.navBorder} />
+        <div className="max-w-5xl mx-auto">
+          <FadeIn className="text-center mb-12">
+            <p className="text-[11px] tracking-[0.45em] uppercase mb-3" style={{ color: c.tagText }}>
+              系統硬規則 · 可驗證不神祕化
+            </p>
+            <h2
+              className={`grad-text ${theme === 'dark' ? 'grad-text-dark' : 'grad-text-light'} font-bold leading-tight`}
+              style={{ fontSize: 'clamp(26px, 4vw, 44px)' }}
+            >
+              先定規則，再看個案
+            </h2>
+          </FadeIn>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {[
+              {
+                num: '01',
+                title: '統一曆法座標',
+                body: '八字、紫微、農民曆與九宮飛星全面統一「立春換年、節氣換月、閏月月中分界」，不讓不同工具的跨年跨月誤差污染結論。',
+              },
+              {
+                num: '02',
+                title: '八大模組守門員',
+                body: '24 節氣、農民曆、八字、紫微三方四正、飛星四化、五行納音、福星與貴人生肖、九宮飛星——缺一即不合格，強制補齊。',
+              },
+              {
+                num: '03',
+                title: 'MIT 開源與對帳進化',
+                body: '權重與裁決規則完全透明，不販賣焦慮或宿命；以雙欄對帳長期校準，把每一次事件結果轉化為下一階段的新因與學習。',
+              },
+            ].map((card, i) => (
+              <FadeIn key={card.num} delay={i * 0.08}>
+                <div
+                  className="rounded-2xl p-6 h-full"
+                  style={{
+                    background: c.niCardBg,
+                    border: `1px solid ${c.niCardBord}`,
+                    boxShadow: c.niCardShadow,
+                  }}
+                >
+                  <div className="text-xs font-mono tracking-widest mb-3" style={{ color: c.goldSolid }}>
+                    RULE {card.num}
+                  </div>
+                  <h3 className="text-lg font-bold mb-2.5" style={{ color: c.textPrimary }}>
+                    {card.title}
+                  </h3>
+                  <p className="text-xs sm:text-sm leading-relaxed" style={{ color: c.textSecond }}>
+                    {card.body}
+                  </p>
+                </div>
+              </FadeIn>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* ══ 最终 CTA ══════════════════════════════════════ */}
-      <section className="relative z-10 py-40 px-6 text-center" style={{ background: c.altSection }}>
+      {/* ══ 多維人盤合盤入口 ═════════════════════════════════ */}
+      <section className="relative z-10 py-24 px-6" style={{ background: c.altSection }}>
+        <WeakBoundary line={c.navBorder} />
+        <div className="max-w-5xl mx-auto">
+          <FadeIn>
+            <div
+              className="rounded-3xl p-7 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
+              style={{
+                background: c.cardBg,
+                border: `1px solid ${c.niBorder}`,
+                boxShadow: c.cardShadow,
+              }}
+            >
+              <div className="lg:col-span-7">
+                <div className="text-[11px] tracking-[0.4em] uppercase mb-3" style={{ color: c.tagText }}>
+                  關係因果 · 雙人／多維合盤
+                </div>
+                <h2
+                  className={`grad-text ${theme === 'dark' ? 'grad-text-dark' : 'grad-text-light'} font-bold leading-tight mb-4`}
+                  style={{ fontSize: 'clamp(26px, 3.6vw, 40px)' }}
+                >
+                  人盤太歲入卦 × 雙向三飛四化
+                </h2>
+                <p className="text-xs sm:text-sm leading-relaxed mb-5" style={{ color: c.textSecond }}>
+                  不只看感情，而是依真實關係立太極轉宮：檢視雙方宮干互飛四化（誰把資源送給誰、誰的壓力落在誰身上）、生肖三合團隊助力與六合一對一契合度，找到具體可行的相處與合作調整點。
+                </p>
+                <div className="flex flex-wrap gap-2 mb-6">
+                  {['夫妻／伴侶', '父母／長輩', '兄弟姊妹', '合夥人／同事', '朋友'].map(rel => (
+                    <span
+                      key={rel}
+                      className="text-[11px] px-3 py-1 rounded-full"
+                      style={{ background: c.starBg, border: `1px solid ${c.starBorder}`, color: c.starText }}
+                    >
+                      {rel}
+                    </span>
+                  ))}
+                </div>
+                <motion.button
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.97 }}
+                  onClick={() => router.push('/heming')}
+                  className="px-8 py-3 font-semibold text-sm tracking-widest rounded-full cursor-pointer"
+                  style={{ background: c.ctaBg, color: c.ctaText }}
+                >
+                  進入多維合盤 →
+                </motion.button>
+              </div>
+
+              <div className="lg:col-span-5 flex flex-col gap-2.5">
+                {[
+                  { title: '關係立太極轉宮', desc: '依關係角色定位對應宮位，不套用千篇一律模板' },
+                  { title: '雙向宮干飛化', desc: '拆解資源（化祿）、主導（化權）、修復（化科）、磨合（化忌）的雙向流向' },
+                  { title: '合盤貴人與補局', desc: '核對雙方地支是否互補三合局或六合，區分長期團隊與一對一合作' },
+                ].map(item => (
+                  <div
+                    key={item.title}
+                    className="rounded-xl p-3.5"
+                    style={{ background: c.featureBg, border: `1px solid ${c.featureBord}` }}
+                  >
+                    <div className="text-xs font-semibold mb-1" style={{ color: c.goldSolid }}>
+                      ✦ {item.title}
+                    </div>
+                    <div className="text-[11px] leading-relaxed" style={{ color: c.textMuted }}>
+                      {item.desc}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </FadeIn>
+        </div>
+      </section>
+
+      {/* ══ 最終 CTA ═════════════════════════════════════════ */}
+      <section className="relative z-10 py-32 px-6 text-center">
+        <WeakBoundary line={c.navBorder} />
         <FadeIn>
-          <p className="text-[10px] tracking-[0.6em] uppercase mb-6" style={{ color: c.tagText }}>开始你的命盘之旅</p>
-          <h2 className={`grad-text ${theme === 'dark' ? 'grad-text-dark' : 'grad-text-light'} font-bold mb-8 tracking-tight leading-tight`}
-            style={{ fontSize: 'clamp(32px, 5vw, 60px)' }}>
-            你的紫微命盘<br />等你解读
+          <p className="text-[10px] tracking-[0.55em] uppercase mb-5" style={{ color: c.tagText }}>
+            先覺察，再選擇
+          </p>
+          <h2
+            className={`grad-text ${theme === 'dark' ? 'grad-text-dark' : 'grad-text-light'} font-bold mb-6 tracking-tight leading-tight`}
+            style={{ fontSize: 'clamp(30px, 5vw, 56px)' }}
+          >
+            展開你的八大模組因果命盤
           </h2>
-          <p className="text-sm mb-10 max-w-md mx-auto leading-relaxed" style={{ color: c.textSecond }}>
-            输入出生年月日时，在几秒内生成你的专属命盘<br />
-            再由 AI 按倪海厦体系为你深度解读
+          <p className="text-sm mb-9 max-w-lg mx-auto leading-relaxed" style={{ color: c.textSecond }}>
+            輸入出生時間與所在方位，即刻生成完整八字藏干、紫微三方四正、三飛四化、五行納音、分層貴人生肖與九宮飛星分析。
           </p>
           <motion.button
-            whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.97 }}
             onClick={() => router.push('/chart')}
-            className="px-14 py-4 font-semibold text-base tracking-widest rounded-full"
-            style={{ background: c.ctaBg, color: c.ctaText }}>
-            免费起盘
+            className="px-14 py-4 font-semibold text-base tracking-widest rounded-full cursor-pointer"
+            style={{ background: c.ctaBg, color: c.ctaText }}
+          >
+            立即免費起盤
           </motion.button>
-          <div className="mt-4 flex flex-wrap gap-3 justify-center">
+          <div className="mt-5 flex flex-wrap gap-3 justify-center">
             <motion.a
               href="/knowledge"
               whileHover={{ scale: 1.02 }}
@@ -1065,8 +1367,9 @@ export default function HomePage() {
                 border: `1px solid ${c.goldLine}`,
                 background: 'transparent',
                 textDecoration: 'none',
-              }}>
-              ✦ 紫微斗数知识库 →
+              }}
+            >
+              ✦ 命理知識庫 →
             </motion.a>
             <motion.a
               href="/library"
@@ -1077,67 +1380,69 @@ export default function HomePage() {
                 border: `1px solid ${c.goldLine}`,
                 background: 'transparent',
                 textDecoration: 'none',
-              }}>
-              📜 古籍原典库 →
+              }}
+            >
+              古籍原典庫 →
             </motion.a>
           </div>
         </FadeIn>
       </section>
 
-      {/* Footer */}
-      <footer className="relative z-10 py-10 px-6"
-        style={{ borderTop: `1px solid ${c.niCardBord}` }}>
-
-        {/* 4 板块导航占位（已上线 + 即将开放）*/}
+      {/* ══ Footer ═══════════════════════════════════════════ */}
+      <footer className="relative z-10 py-10 px-6" style={{ borderTop: `1px solid ${c.niCardBord}` }}>
         <div className="max-w-4xl mx-auto mb-8">
-          <div className="text-[9px] tracking-[0.3em] text-center mb-4 uppercase"
-            style={{ color: c.textMuted, opacity: 0.6 }}>
-            倪师方法论 · 学术体系
+          <div
+            className="text-[10px] tracking-[0.3em] text-center mb-4 uppercase"
+            style={{ color: c.textMuted }}
+          >
+            系統功能入口
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-            {SECTIONS.map(s => {
-              const ready = s.status === 'ready';
-              return (
-                <a
-                  key={s.key}
-                  href={ready ? '/chart' : undefined}
-                  onClick={ready ? undefined : (e) => e.preventDefault()}
-                  className="rounded-lg px-3 py-3 text-center transition-all"
-                  style={{
-                    background: ready ? c.starBg : 'transparent',
-                    border: `1px ${ready ? 'solid' : 'dashed'} ${ready ? c.goldLine : c.navBorder}`,
-                    cursor: ready ? 'pointer' : 'not-allowed',
-                    opacity: ready ? 1 : 0.5,
-                    textDecoration: 'none',
-                  }}
-                >
-                  <div className="text-base font-semibold mb-0.5 tracking-[0.1em]"
-                    style={{ color: ready ? c.goldSolid : c.textMuted }}>
-                    {s.name}
-                  </div>
-                  <div className="text-[9px] tracking-wider"
-                    style={{ color: ready ? '#10b981' : c.textMuted }}>
-                    {ready ? '✓ 已上线' : `${s.when} 开放`}
-                  </div>
-                </a>
-              );
-            })}
+            {[
+              { name: '因果排盤', desc: '八大模組全鏈推演', href: '/chart' },
+              { name: '多維合盤', desc: '五類關係雙向飛化', href: '/heming' },
+              { name: '命理知識庫', desc: '星曜格局與規則參考', href: '/knowledge' },
+              { name: '古籍原典庫', desc: '傳統文獻對照檢索', href: '/library' },
+            ].map(item => (
+              <a
+                key={item.name}
+                href={item.href}
+                className="rounded-xl px-3 py-3 text-center transition-all"
+                style={{
+                  background: c.starBg,
+                  border: `1px solid ${c.goldLine}`,
+                  textDecoration: 'none',
+                }}
+              >
+                <div className="text-sm font-semibold mb-0.5 tracking-[0.1em]" style={{ color: c.goldSolid }}>
+                  {item.name}
+                </div>
+                <div className="text-[10px] tracking-wider" style={{ color: c.textMuted }}>
+                  {item.desc}
+                </div>
+              </a>
+            ))}
           </div>
         </div>
 
         <div className="text-center">
-          <p className="text-[10px] tracking-wider mb-3" style={{ color: c.footerText }}>
-            紫微命盘 · 基于倪海厦正宗体系 · 仅供参考，命运掌握在自己手中
+          <p className="text-[11px] tracking-wider mb-2" style={{ color: c.footerText }}>
+            因果命理系統 · Copyright © 2026 Jack Yang · MIT License
           </p>
-          <p className="text-[10px] tracking-wider mb-3 max-w-2xl mx-auto leading-relaxed"
-            style={{ color: c.footerText, opacity: 0.85 }}>
-            本平台基于中国传统文化研究，仅提供学习参考。<br className="sm:hidden" />
-            不构成任何医疗、投资、法律或重大决策建议。
+          <p
+            className="text-[10px] tracking-wider mb-3 max-w-2xl mx-auto leading-relaxed"
+            style={{ color: c.footerText }}
+          >
+            本系統只講今生因果，不講前世宿命或註定；僅作自我覺察、規劃與傳統文化研究參考，不構成任何醫療、投資、法律或重大決策診斷。
           </p>
           <p className="text-[10px] tracking-wider" style={{ color: c.footerText }}>
-            <a href="/terms" style={{ color: c.footerText, textDecoration: 'underline' }}>服务条款</a>
+            <a href="/terms" style={{ color: c.footerText, textDecoration: 'underline' }}>
+              服務條款
+            </a>
             {' · '}
-            <a href="/privacy" style={{ color: c.footerText, textDecoration: 'underline' }}>隐私政策</a>
+            <a href="/privacy" style={{ color: c.footerText, textDecoration: 'underline' }}>
+              隱私政策
+            </a>
           </p>
         </div>
       </footer>
