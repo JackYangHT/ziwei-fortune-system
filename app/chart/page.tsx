@@ -254,7 +254,10 @@ export default function ChartPage() {
             </Link>
             <h1 style={{ fontSize: 24, fontWeight: 700, color: 'var(--tx-0)' }}>紫微斗數排盤</h1>
           </div>
-          <div className="flex items-center gap-2 flex-wrap">
+          <div
+            className="flex items-center gap-2 flex-nowrap overflow-x-auto no-scrollbar max-w-full py-0.5"
+            style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-x pan-y' }}
+          >
             <ProfileLibraryDropdown
               activeProfileName={activeProfile?.name}
               onSelectProfile={applyLoadedProfile}
@@ -262,7 +265,7 @@ export default function ChartPage() {
             />
             <Link
               href="/heming"
-              className="text-xs px-3 py-1.5 rounded-lg no-underline"
+              className="flex-shrink-0 whitespace-nowrap text-xs px-3 py-1.5 rounded-lg no-underline"
               style={{
                 border: '1px solid var(--bdr-med)',
                 color: 'var(--tx-2)',
@@ -340,7 +343,10 @@ export default function ChartPage() {
             目前檔案：{activeProfile.name}（本機已存）
           </span>
         )}
-        <div className="ml-auto flex items-center gap-2 flex-wrap">
+        <div
+          className="ml-auto flex items-center gap-2 flex-nowrap overflow-x-auto no-scrollbar max-w-full py-0.5"
+          style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-x pan-y' }}
+        >
           <ProfileLibraryDropdown
             activeProfileName={activeProfile?.name}
             onSelectProfile={applyLoadedProfile}
@@ -348,7 +354,7 @@ export default function ChartPage() {
           />
           <Link
             href="/heming"
-            className="text-xs px-2.5 py-1.5 rounded-lg no-underline"
+            className="flex-shrink-0 whitespace-nowrap text-xs px-2.5 py-1.5 rounded-lg no-underline"
             style={{
               border: '1px solid var(--bdr-med)',
               color: 'var(--tx-2)',

@@ -49,7 +49,16 @@ export default function ProfileLibraryDropdown({
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [hemingRecords, setHemingRecords] = useState<HemingRecord[]>([]);
   const [confirmDeleteKey, setConfirmDeleteKey] = useState<string | null>(null);
+  const [panelPos, setPanelPos] = useState<{ top: number; right: number } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  const updatePanelPos = () => {
+    if (typeof window === 'undefined' || !triggerRef.current) return;
+    const rect = triggerRef.current.getBoundingClientRect();
+    const right = Math.max(12, window.innerWidth - rect.right);
+    setPanelPos({ top: rect.bottom + 8, right });
+  };
 
   const refresh = async () => {
     const [pList, hList] = await Promise.all([getAllProfiles(), getAllHemingRecords()]);
@@ -117,12 +126,19 @@ export default function ProfileLibraryDropdown({
   const totalCount = profiles.length + hemingRecords.length;
 
   return (
-    <div ref={rootRef} className="relative inline-block">
+    <div ref={rootRef} className="relative inline-block flex-shrink-0">
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => {
-          setOpen(prev => !prev);
-          if (!open) refresh();
+          setOpen(prev => {
+            const next = !prev;
+            if (next) {
+              updatePanelPos();
+              refresh();
+            }
+            return next;
+          });
         }}
         className={
           compact
@@ -154,8 +170,10 @@ export default function ProfileLibraryDropdown({
 
       {open && (
         <div
-          className="absolute right-0 mt-2 w-72 sm:w-80 rounded-xl shadow-xl z-[80] overflow-hidden"
+          className="fixed w-72 sm:w-80 max-w-[calc(100vw-24px)] rounded-xl shadow-xl z-[90] overflow-hidden"
           style={{
+            top: panelPos ? `${panelPos.top}px` : '56px',
+            right: panelPos ? `${panelPos.right}px` : '12px',
             background: 'var(--bg-0, #0c1220)',
             border: '1px solid var(--bdr-heavy, rgba(212,168,67,0.25))',
             boxShadow: '0 14px 40px rgba(0,0,0,0.35)',

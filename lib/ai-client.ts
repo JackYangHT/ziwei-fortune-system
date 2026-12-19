@@ -16,6 +16,7 @@ import {
   SIHUA_IN_FUQI_GU,
   HEMING_SCORE_CRITERIA,
 } from './ziwei/heming-knowledge';
+import { serializeCausalSupplementForPrompt } from './causal-prediction';
 
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant';
@@ -167,6 +168,7 @@ function formatPalaceLine(palace: Palace): string {
 export interface SerializeChartPromptOptions {
   targetDate?: Date;
   referenceYear?: number;
+  question?: string;
 }
 
 export function extractUserDisplayName(chart?: ZiweiChart | null): string | null {
@@ -307,6 +309,14 @@ export function serializeChartForPrompt(
     );
   } catch {
     // 節氣回退不阻斷主盤
+  }
+
+  // 4. 注入因果預測補強實算（九宮飛星、農民曆吉時擇日、地支藏干三層分述、地支三合局、納音氣象、分主次貴人生肖、固定權重 25/25/20/15/8/7 與驗證時間窗）
+  try {
+    const causalBlock = serializeCausalSupplementForPrompt(chart, targetDate, options?.question ?? '');
+    if (causalBlock) lines.push(causalBlock);
+  } catch {
+    // 補強回退不阻斷主盤
   }
 
   return lines.join('\n');
@@ -500,6 +510,13 @@ function compactHistoryMessages(
   });
 }
 
+/** 10. 因果預測全鏈底層規則（後台精算遵循，但表達完全維持既有溫柔療癒導師語氣） */
+export const CAUSAL_PREDICTION_RULES_BLOCK = `## 底層因果演算紀律（算全講精・表達語氣完全維持既有溫柔療癒口吻）
+1. **只講今生因果**：嚴禁提「前世今生、輪迴、宿命註定」；每句判斷均須對應後台八大模組實算（24節氣、農民曆、八字藏干十神、紫微三方四正與對宮、飛星四化祿隨忌走、五行納音、福星與分主次貴人生肖、九宮飛星），指不出依據的話不說。
+2. **固定權重與衝突裁決**：底層權重嚴格依「本命格局25%／大運大限25%／流年含小限20%／三飛四化15%／九宮環境8%／流月流日農民曆7%」；**大環境壓細節**（流日農民曆不得推翻大運流年），**同源不重複計分**，天干明象／地支藏干裡象／納音氣象方向分歧時分層理解不硬合，納音神煞不單獨下結論，現實條件（健康、財務、法律、合約與當下選擇）優先修正。
+3. **意識節點與驗證閉環**：把【意識】覺察與選擇點清楚，給予可檢驗的時間窗與信心程度，引導事後分開核對「條件是否出現」與「當時是否覺察並行動」。
+4. **語氣鎖定（最高優先）**：以上規則用於讓推演更準、更有層次；**開口說話的語氣、溫度、節奏、稱呼規範與金句風格，必須 100% 維持既有高維療癒導師與中醫辨證口吻，絕不可寫成生硬的技術清單**。`;
+
 /** 組合基礎高維療癒與中醫辨證導師系統提示詞 */
 export function buildHealingMentorSystemPrompt(
   extraSections?: string,
@@ -511,6 +528,7 @@ export function buildHealingMentorSystemPrompt(
         CORE_WORLDVIEW_BLOCK,
         MODERN_INTERPRETATION_RULES,
         CONCISE_OUTPUT_CONSTRAINT_BLOCK,
+        CAUSAL_PREDICTION_RULES_BLOCK,
         LANGUAGE_STYLE_AND_TRANSLATION_BLOCK,
         AFFIRMATION_QUOTE_BANK,
       ]
@@ -519,6 +537,7 @@ export function buildHealingMentorSystemPrompt(
         CORE_WORLDVIEW_BLOCK,
         MODERN_INTERPRETATION_RULES,
         CONCISE_OUTPUT_CONSTRAINT_BLOCK,
+        CAUSAL_PREDICTION_RULES_BLOCK,
         FACT_CHECK_QUESTIONNAIRE_BLOCK,
         TCM_DIAGNOSTIC_MECHANISM_BLOCK,
         READING_STRUCTURE_BLOCK,
@@ -558,6 +577,7 @@ export function buildInterpretChatMessages(
   const chartContext = serializeChartForPrompt(chart, '命主（用戶本人）', {
     targetDate: parsedTime.targetDate,
     referenceYear: options?.referenceYear,
+    question: lastUserMsg,
   });
 
   const modeInstruction = isInitialFactCheckTrigger
@@ -831,10 +851,12 @@ export function buildHemingChatMessages(
   const chartAContext = serializeChartForPrompt(chartA, labelAForPrompt, {
     targetDate: parsedTime.targetDate,
     referenceYear: options?.referenceYear,
+    question: trimmedQ,
   });
   const chartBContext = serializeChartForPrompt(chartB, labelBForPrompt, {
     targetDate: parsedTime.targetDate,
     referenceYear: options?.referenceYear,
+    question: trimmedQ,
   });
   const renpanContext = serializeRenpanCompatibility(chartA, chartB, safeRelation);
   const fuqiNotesA =

@@ -479,17 +479,20 @@ export default function HomePage() {
           style={{ background: `radial-gradient(ellipse, ${c.glowPurple} 0%, transparent 70%)` }} />
       </div>
 
-      {/* ── 顶部导航 ── nav 与 hero 同色（c.bgBase），无 blur 无 border，彻底无色差带 */}
-      <nav className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 sm:px-8 py-3 sm:py-4 gap-2"
+      {/* ── 顶部导航 ── nav 与 hero 同色（c.bgBase），无 blur 无 border，彻底无色差带；手機版右側按鈕列支援流暢左右滑動 */}
+      <nav className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-3 sm:px-8 py-3 sm:py-4 gap-2"
         style={{
           background: c.navBg,
         }}>
-        <div className="text-[11px] sm:text-xs tracking-[0.3em] sm:tracking-[0.4em] font-medium transition-colors duration-300 flex-shrink-0"
+        <div className="text-[11px] sm:text-xs tracking-[0.25em] sm:tracking-[0.4em] font-medium transition-colors duration-300 flex-shrink-0 whitespace-nowrap"
           style={{ color: c.goldSolid }}>
-          紫微命盘
+          紫微命盤
         </div>
-        <div className="flex items-center gap-1.5 sm:gap-3 flex-shrink-0">
-          <ThemeToggle />
+        <div
+          className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1 justify-start sm:justify-end overflow-x-auto no-scrollbar py-0.5"
+          style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-x pan-y' }}
+        >
+          <div className="flex-shrink-0"><ThemeToggle /></div>
           <ProfileLibraryDropdown
             compact
             onSelectProfile={profile => {
@@ -497,20 +500,20 @@ export default function HomePage() {
               router.push(`/chart?profile=${encodeURIComponent(profile.name)}`);
             }}
           />
-          <ApiKeyModal />
+          <div className="flex-shrink-0"><ApiKeyModal /></div>
           <motion.button
             whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
             onClick={() => router.push('/heming')}
-            className="text-[11px] sm:text-xs px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full transition-all duration-300"
+            className="flex-shrink-0 whitespace-nowrap text-[11px] sm:text-xs px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full transition-all duration-300"
             style={{ border: `1px solid ${c.navBorder}`, color: c.textMuted }}>
-            合盘
+            合盤
           </motion.button>
           <motion.button
             whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
             onClick={() => router.push('/chart')}
-            className="text-[11px] sm:text-xs px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full transition-all duration-300"
+            className="flex-shrink-0 whitespace-nowrap text-[11px] sm:text-xs px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full transition-all duration-300"
             style={{ border: `1px solid ${c.goldLine}`, color: c.goldSolid }}>
-            立即起盘
+            立即起盤
           </motion.button>
         </div>
       </nav>

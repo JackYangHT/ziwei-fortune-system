@@ -94,7 +94,7 @@ export default function ApiKeyModal({
         onClick={() => setOpen(true)}
         className={
           buttonClassName ||
-          'text-[11px] sm:text-xs px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full transition-all duration-300 flex items-center gap-1.5 cursor-pointer'
+          'flex-shrink-0 whitespace-nowrap text-[11px] sm:text-xs px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full transition-all duration-300 flex items-center gap-1.5 cursor-pointer'
         }
         style={
           buttonStyle ?? {

@@ -394,40 +394,47 @@ export default function HemingPage() {
 
   return (
     <div style={{ minHeight: '100dvh', background: 'var(--bg-0)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
-      {/* 頂欄 */}
-      <header style={{
-        position: 'sticky', top: 0, zIndex: 50,
-        background: isDark ? 'rgba(2,8,16,0.88)' : 'rgba(250,245,235,0.92)',
-        backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)',
-        borderBottom: '1px solid var(--bdr)',
-        display: 'flex', alignItems: 'center', padding: '0 16px', height: '52px', gap: '12px',
-      }}>
+      {/* 頂欄（手機版支援橫向流暢滑動，不裁切按鈕） */}
+      <header
+        className="no-scrollbar"
+        style={{
+          position: 'sticky', top: 0, zIndex: 50,
+          background: isDark ? 'rgba(2,8,16,0.88)' : 'rgba(250,245,235,0.92)',
+          backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)',
+          borderBottom: '1px solid var(--bdr)',
+          display: 'flex', alignItems: 'center', padding: '0 14px', height: '52px', gap: '10px',
+          overflowX: 'auto', WebkitOverflowScrolling: 'touch', touchAction: 'pan-x pan-y',
+        }}
+      >
         <button
           onClick={() => router.push('/')}
           style={{
             display: 'flex', alignItems: 'center', gap: '4px', fontSize: '13px',
             color: 'var(--tx-3)', background: 'none', border: 'none', cursor: 'pointer',
+            flexShrink: 0, whiteSpace: 'nowrap',
           }}
         >
           <span style={{ fontSize: '16px' }}>‹</span>
           <span>返回</span>
         </button>
-        <div style={{ width: '1px', height: '20px', background: 'var(--bdr-med)' }} />
-        <span style={{ fontSize: '12px', color: 'var(--ac)', letterSpacing: '0.18em', whiteSpace: 'nowrap' }}>合盤分析</span>
-        <div style={{ flex: 1 }} />
-        <ProfileLibraryDropdown
-          defaultTab="heming"
-          activeHemingId={activeRecord?.id}
-          onSelectHeming={applyLoadedRecord}
-          onDeletedHeming={deletedId => {
-            if (activeRecord?.id === deletedId) {
-              setActiveRecord(null);
-              activeRecordRef.current = null;
-            }
-          }}
-          compact
-        />
-        <ApiKeyModal />
+        <div style={{ width: '1px', height: '20px', background: 'var(--bdr-med)', flexShrink: 0 }} />
+        <span style={{ fontSize: '12px', color: 'var(--ac)', letterSpacing: '0.18em', whiteSpace: 'nowrap', flexShrink: 0 }}>合盤分析</span>
+        <div style={{ flex: 1, minWidth: '8px' }} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+          <ProfileLibraryDropdown
+            defaultTab="heming"
+            activeHemingId={activeRecord?.id}
+            onSelectHeming={applyLoadedRecord}
+            onDeletedHeming={deletedId => {
+              if (activeRecord?.id === deletedId) {
+                setActiveRecord(null);
+                activeRecordRef.current = null;
+              }
+            }}
+            compact
+          />
+          <ApiKeyModal />
+        </div>
       </header>
 
       {/* 主體 */}
@@ -457,7 +464,7 @@ export default function HemingPage() {
               </strong>
             </span>
           </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+          <div className="heming-scroll-strip no-scrollbar" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
             {HEMING_RELATION_TYPES.map(rel => {
               const active = relationType === rel;
               return (
@@ -476,6 +483,8 @@ export default function HemingPage() {
                     border: `1px solid ${active ? 'rgba(212,168,67,0.55)' : 'var(--bdr-med)'}`,
                     color: active ? 'var(--ac)' : 'var(--tx-2)',
                     transition: 'all 0.15s ease',
+                    flexShrink: 0,
+                    whiteSpace: 'nowrap',
                   }}
                 >
                   {rel}
@@ -677,8 +686,8 @@ export default function HemingPage() {
                   </button>
                 </div>
 
-                {/* 快捷問題（AI 正在回覆時不顯示） */}
-                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                {/* 快捷問題（AI 正在回覆時不顯示；手機版支援橫向流暢滑動） */}
+                <div className="heming-scroll-strip no-scrollbar" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                   {RELATION_QUICK_QUESTIONS[relationType].map(q => (
                     <button
                       key={q}
@@ -691,6 +700,8 @@ export default function HemingPage() {
                         background: 'transparent', color: 'var(--tx-2)',
                         cursor: 'pointer',
                         transition: 'border-color 0.15s',
+                        flexShrink: 0,
+                        whiteSpace: 'nowrap',
                       }}
                       onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--ac-bdr)'; }}
                       onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--bdr-med)'; }}
@@ -746,6 +757,14 @@ export default function HemingPage() {
       <style>{`
         @media (max-width: 680px) {
           .heming-grid { grid-template-columns: 1fr !important; }
+          .heming-scroll-strip {
+            flex-wrap: nowrap !important;
+            overflow-x: auto !important;
+            overflow-y: hidden !important;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-x pan-y;
+            padding-bottom: 4px;
+          }
         }
       `}</style>
     </div>
