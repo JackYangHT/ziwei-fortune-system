@@ -20,6 +20,7 @@ import {
   localizeFlyingRule,
   localizePalaceName,
 } from '@/lib/i18n/rules-i18n';
+import CausalBedtimeTab from './CausalBedtimeTab';
 import { computeBazi } from '@/lib/bazi/chart';
 import type { FiveElement } from '@/lib/bazi/classical-tables';
 import type {
@@ -46,7 +47,7 @@ export interface ChartSidePanelProps {
   onAskAi?: (question: string) => void;
 }
 
-type SideTab = 'bazi' | 'magnetic' | 'rules';
+type SideTab = 'bazi' | 'magnetic' | 'rules' | 'causal';
 
 const ELEMENT_COLORS: Record<
   FiveElement,
@@ -363,9 +364,9 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi, onAskAi }: Cha
         boxShadow: 'var(--sh-sm)',
       }}
     >
-      {/* 顶部三 Tab 导航栏 */}
+      {/* 頂部四 Tab 導覽列 */}
       <div
-        className="grid grid-cols-3 gap-1 p-1.5"
+        className="grid grid-cols-4 gap-1 p-1.5"
         style={{
           background: 'var(--bg-1)',
           borderBottom: '1px solid var(--bdr)',
@@ -374,7 +375,7 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi, onAskAi }: Cha
         <button
           type="button"
           onClick={() => setActiveTab('bazi')}
-          className="py-2 px-2 rounded-lg text-[11px] font-medium transition-all"
+          className="py-2 px-1 rounded-lg text-[10.5px] font-medium transition-all cursor-pointer truncate"
           style={{
             background:
               activeTab === 'bazi' ? 'rgba(212,168,67,0.14)' : 'transparent',
@@ -385,12 +386,12 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi, onAskAi }: Cha
             color: activeTab === 'bazi' ? 'var(--ac)' : 'var(--tx-2)',
           }}
         >
-          {isTh ? 'ปาจื้อ (八字)' : '四柱八字'}
+          {isTh ? 'ปาจื้อ' : '四柱八字'}
         </button>
         <button
           type="button"
           onClick={() => setActiveTab('magnetic')}
-          className="py-2 px-2 rounded-lg text-[11px] font-medium transition-all cursor-pointer"
+          className="py-2 px-1 rounded-lg text-[10.5px] font-medium transition-all cursor-pointer truncate"
           style={{
             background:
               activeTab === 'magnetic' ? 'rgba(212,168,67,0.14)' : 'transparent',
@@ -401,12 +402,12 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi, onAskAi }: Cha
             color: activeTab === 'magnetic' ? 'var(--ac)' : 'var(--tx-2)',
           }}
         >
-          {isTh ? `สนามพลัง (${combinedIdx >= 0 ? '+' : ''}${combinedIdx})` : `磁場化 (${combinedIdx >= 0 ? '+' : ''}${combinedIdx})`}
+          {isTh ? `พลัง(${combinedIdx >= 0 ? '+' : ''}${Math.round(combinedIdx)})` : `磁場(${combinedIdx >= 0 ? '+' : ''}${Math.round(combinedIdx)})`}
         </button>
         <button
           type="button"
           onClick={() => setActiveTab('rules')}
-          className="py-2 px-2 rounded-lg text-[11px] font-medium transition-all cursor-pointer"
+          className="py-2 px-1 rounded-lg text-[10.5px] font-medium transition-all cursor-pointer truncate"
           style={{
             background:
               activeTab === 'rules' ? 'rgba(212,168,67,0.14)' : 'transparent',
@@ -417,7 +418,23 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi, onAskAi }: Cha
             color: activeTab === 'rules' ? 'var(--ac)' : 'var(--tx-2)',
           }}
         >
-          {isTh ? `กติกา (${hitCount})` : `命中規則 (${hitCount})`}
+          {isTh ? `กติกา(${hitCount})` : `規則(${hitCount})`}
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('causal')}
+          className="py-2 px-1 rounded-lg text-[10.5px] font-medium transition-all cursor-pointer truncate"
+          style={{
+            background:
+              activeTab === 'causal' ? 'rgba(212,168,67,0.14)' : 'transparent',
+            border:
+              activeTab === 'causal'
+                ? '1px solid rgba(212,168,67,0.35)'
+                : '1px solid transparent',
+            color: activeTab === 'causal' ? 'var(--ac)' : 'var(--tx-2)',
+          }}
+        >
+          {isTh ? '9 ขั้น/เช็กผล' : '因果九段'}
         </button>
       </div>
 
@@ -1765,6 +1782,10 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi, onAskAi }: Cha
               </div>
             </div>
           )
+        )}
+        {/* ==================== TAB 4: 今生因果九段 & 雙欄對帳 ==================== */}
+        {activeTab === 'causal' && (
+          <CausalBedtimeTab chart={chart} onAskAi={onAskAi} />
         )}
       </div>
 
