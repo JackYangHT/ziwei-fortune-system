@@ -533,6 +533,21 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
             ? `✦ คำนวณตามเวลาสุริยคติแท้ของประเทศที่เกิดโดยตรง (ไม่ต้องแปลงเป็นเวลาจีน/ไต้หวัน) · ${solarCorrectionText}`
             : `✦ 依出生地當地直接計算地方真太陽時（不轉換為中國／台灣時間）· ${solarCorrectionText}`}
         </p>
+        {activeTz.id === 'TW' && y >= 1945 && y <= 1979 && (
+          <p
+            className="mt-1.5 px-2.5 py-1.5 rounded-lg leading-relaxed"
+            style={{
+              fontSize: '10.5px',
+              background: isDark ? 'rgba(245,158,11,0.12)' : 'rgba(245,158,11,0.10)',
+              border: '1px solid rgba(245,158,11,0.35)',
+              color: isDark ? '#fbbf24' : '#92400e',
+            }}
+          >
+            {isTh
+              ? '⚠ หมายเหตุ (ตาราง 4): ผู้ที่เกิดในไต้หวันช่วงปี ค.ศ. 1945–1979 โปรดตรวจสอบว่าวันเกิดอยู่ในช่วงเวลาออมแสง (夏令時間) หรือไม่ หากใช่ควรลบออก 1 ชั่วโมง'
+              : '⚠ 表 4 提醒：台灣 1945–1979 年間部分月份曾實施「夏令時間」，若出生於夏令時期間請確認是否須減 1 小時。'}
+          </p>
+        )}
       </div>
 
       {/* 出生時間（當地鐘錶時間 → 當地真太陽時） */}
@@ -633,6 +648,21 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
               : '不知道出生時間，以子時（23:00–01:00）起盤'}
           </span>
         </label>
+        {!form.unknownTime && form.clockHour === '23' && (
+          <p
+            className="mt-2 px-2.5 py-1.5 rounded-lg leading-relaxed"
+            style={{
+              fontSize: '10.5px',
+              background: isDark ? 'rgba(56,189,248,0.10)' : 'rgba(56,189,248,0.08)',
+              border: '1px solid rgba(56,189,248,0.32)',
+              color: isDark ? '#7dd3fc' : '#0369a1',
+            }}
+          >
+            {isTh
+              ? 'ⓘ หมายเหตุยามจื่อดึก (23:00–24:00 晚子時): โหราศาสตร์จีนมี 2 สำนัก (เปลี่ยนวันทันทีที่ 23:00 กับเปลี่ยนที่ 00:00) โปรดตรวจสอบคู่เสาวัน (日柱) ให้ตรงตามสายที่ใช้นะครับ'
+              : 'ⓘ 表 4 提醒（23:00–24:00 晚子時）：命理界有「早晚子（23:00 換時不換日）」與「23:00 換日」兩派差異，問診時可主動核對日柱與命盤感受。'}
+          </p>
+        )}
       </div>
 
       {/* 性別 */}

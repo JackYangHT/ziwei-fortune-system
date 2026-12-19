@@ -16,6 +16,12 @@ import {
   runCausalPredictionPipeline,
   validateEightMandatoryModules,
 } from '../../lib/causal-prediction';
+import {
+  computeEarthHumanRemedies,
+  detectTreasuryClashes,
+  V4_EARTH_REMEDY_TABLE,
+  V4_HUMAN_REMEDY_TABLE,
+} from '../../lib/causal-prediction/v4-tables';
 import { buildInterpretChatMessages } from '../../lib/ai-client';
 import { formToBirthInfo, formToTrueSolarTime } from '../../lib/ziwei/share';
 import { BRANCH_HIDDEN_STEMS } from '../../lib/bazi/tables';
@@ -65,9 +71,15 @@ assert.equal(dirCtx.workDirection, '西北');
 const ns = calculateNinePalaceFlyingStars(new Date('2026-06-15T10:30:00'), dirCtx, 'wealth');
 assert.equal(ns.centerStars.annual.star, 1);
 
-// 5. 第八節固定權重（25/25/20/15/8/7 = 1.00）＋ 雙欄對帳（條件出現且主動覺察不誤懲罰）
+// 5. v4 權重（大環境為閘門不計分；本命30/大運30/流年25/九宮8/流月日7 = 1.00；四化分屬各層不單獨計分）
 const sumW = Math.round(Object.values(DEFAULT_LAYER_WEIGHTS).reduce((a, b) => a + b, 0) * 1000) / 1000;
 assert.equal(sumW, 1.0);
+assert.equal(DEFAULT_LAYER_WEIGHTS.natalPattern, 0.30);
+assert.equal(DEFAULT_LAYER_WEIGHTS.decadal, 0.30);
+assert.equal(DEFAULT_LAYER_WEIGHTS.annual, 0.25);
+assert.equal(DEFAULT_LAYER_WEIGHTS.sanFeiSiHua, 0);
+assert.equal(DEFAULT_LAYER_WEIGHTS.ninePalaceEnv, 0.08);
+assert.equal(DEFAULT_LAYER_WEIGHTS.dailyAlmanac, 0.07);
 
 const pipe = runCausalPredictionPipeline({
   chart,
@@ -77,6 +89,8 @@ const pipe = runCausalPredictionPipeline({
   register: true,
 });
 assert.equal(pipe.complianceCheck.valid, true);
+assert.ok(['順', '逆', '平'].includes(pipe.macroEnvironment.macroGate), '大環境閘門必輸出 順/逆/平');
+assert.ok(pipe.remedies.earth && pipe.remedies.human, '須計算 v4 地補(表15)與人補(表16)');
 assert.ok(pipe.verificationLoop.predictionId);
 
 const recon = reconcilePrediction('test-session-1', pipe.verificationLoop.predictionId!, {
@@ -92,9 +106,10 @@ if (recon.success) {
   assert.equal(recon.reconciliation.consciousActionTaken, true);
   assert.ok(recon.adjustmentReason.includes('意識節點生效'));
   assert.ok(recon.weightLogs.length >= 1);
+  assert.equal(recon.updatedWeights.sanFeiSiHua, 0, 'v4 四化分屬各層，維持 0 不獨立膨脹');
 }
 
-// 6. 第十一節：睡前對隔日九段格式 ＋ 八大模組守門員
+// 6. v4 每日十段解讀格式（含 9.地補人補、10.今日回溯）＋ 八大模組守門員
 const bedtime = generateNextDayBedtimeForecast({
   chart,
   baseDate: new Date('2026-06-15T22:00:00'),
@@ -103,16 +118,37 @@ const bedtime = generateNextDayBedtimeForecast({
   sessionId: 'test-session-1',
 });
 assert.equal(bedtime.forecastDate, '2026-06-16');
-assert.equal(Object.keys(bedtime.sections).length, 9);
+assert.equal(Object.keys(bedtime.sections).length, 10, 'v4 每日解讀須為 10 段格式');
+assert.ok(bedtime.sections[9].includes('地補與人補'), '第 9 段須為地補與人補');
+assert.ok(bedtime.sections[10].includes('今日回溯'), '第 10 段須為今日回溯（決策回溯 7 步）');
 assert.equal(bedtime.complianceCheck.valid, true);
 assert.equal(validateEightMandatoryModules(pipe, '這是前世今生宿命註定').valid, false);
 
-// 7. 驗證 lib/ai-client.ts 同時注入新因果補強且 100% 保留原本溫柔療癒導師語氣
+// 6.5 驗證 v4 表 7 四庫沖開庫 ＋ 表 15/16 天缺地補人修（喜用無根先補生我者、缺忌神明確不宜補）
+const clashes = detectTreasuryClashes(['辰', '午', '丑', '寅'], [{ label: '流年', branch: '戌' }, { label: '流日', branch: '未' }]);
+assert.equal(clashes.length, 2, '辰戌與丑未皆須偵測為四庫沖開庫');
+assert.ok(clashes[0].noteZh.includes('沖開本命辰（水庫）'));
+const remWeakWater = computeEarthHumanRemedies({
+  usefulElement: '水',
+  avoidElement: '火',
+  elementCounts: { 木: 3, 火: 0, 土: 3, 金: 2, 水: 0 },
+  hiddenElementCounts: { 木: 2, 火: 1, 土: 3, 金: 1, 水: 0 },
+});
+assert.equal(remWeakWater.weakNoRootUseMother, true, '水弱無根須觸發優先補生我者');
+assert.equal(remWeakWater.motherElement, '金', '水弱無根須優先補金');
+assert.ok(remWeakWater.missingAvoidWarningZh?.includes('不宜補火'), '缺五行但為忌神須明確寫不宜補');
+assert.equal(V4_EARTH_REMEDY_TABLE['水'].toneZh, '羽');
+assert.equal(V4_HUMAN_REMEDY_TABLE['金'].natureZh, '義、決斷');
+
+// 7. 驗證 lib/ai-client.ts 同時注入 v4 因果補強、古今轉譯三步驟、防幻覺與決策回溯，且 100% 保留原本溫柔療癒導師語氣
 const msgs = buildInterpretChatMessages(chart, [{ role: 'user', content: '我辦公室在西北方，今年工作怎麼走？' }]);
 const sys = msgs[0].content;
 assert.ok(sys.includes('不看死盤，只解活人'), '須保留既有高維療癒導師語氣');
 assert.ok(sys.includes('嚴禁使用「親愛的」'), '須保留既有望診稱呼規範');
-assert.ok(sys.includes('因果預測補強實算'), '須注入新因果預測補強數據');
+assert.ok(sys.includes('因果預測補強實算 v4'), '須注入 v4 因果預測補強數據');
+assert.ok(sys.includes('古今轉譯三步驟'), '須注入 03_轉譯範例庫 古今轉譯三步驟');
+assert.ok(sys.includes('決策回溯 7 步法'), '須注入 v4 決策回溯 7 步法且不做對錯打分');
+assert.ok(sys.includes('天缺地補人修'), '須注入天缺地補人修規則');
 assert.ok(sys.includes('九宮飛星'), '須包含九宮飛星實算');
 assert.ok(sys.includes('地支三合局'), '須包含地支三合局實算');
 

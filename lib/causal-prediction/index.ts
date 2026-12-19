@@ -27,6 +27,14 @@ import type { HeavenlyStem, TenGod } from '../bazi/types';
 import { computeMagneticField } from '../ziwei-flying/magnetic-field';
 import { computeYunxianSnapshot } from '../ziwei-flying/yunxian';
 import { getSolarTermInfo } from '../ziwei-flying/solar-terms';
+import {
+  computeEarthHumanRemedies,
+  detectTreasuryClashes,
+  type ComputedRemedyAdvice,
+} from './v4-tables';
+
+export type MacroGateStatus = '順' | '逆' | '平';
+export type { ComputedRemedyAdvice };
 
 export type CompassDirection =
   | '正東' | '東南' | '正南' | '西南' | '正西' | '西北' | '正北' | '東北' | '中宮';
@@ -91,12 +99,12 @@ export interface GanZhiTriLayer {
 }
 
 export interface LayerWeights {
-  natalPattern: number;  // 25% 本命格局（八字＋紫微＋納音＋福星貴人）
-  decadal: number;       // 25% 大運／大限（10 年）
-  annual: number;        // 20% 流年（含小限）
-  sanFeiSiHua: number;   // 15% 三飛四化因果鏈
-  ninePalaceEnv: number; //  8% 九宮環境
-  dailyAlmanac: number;  //  7% 流月／流日／農民曆
+  natalPattern: number;  // 30% 本命（八字＋紫微＋納音＋福星貴人；生年四化歸本命）
+  decadal: number;       // 30% 大運／大限（10 年；大限四化歸本層）
+  annual: number;        // 25% 流年（含小限；流年四化歸本層）
+  sanFeiSiHua: number;   //  0% v4 起四化分屬各層，不單獨計分（保留欄位向後相容）
+  ninePalaceEnv: number; //  8% 九宮個人方位
+  dailyAlmanac: number;  //  7% 流月／流日／農民曆（流月流日四化歸本層）
 }
 
 export interface WeightAdjustmentLog {
@@ -294,10 +302,10 @@ const SHICHEN_LABELS = [
 ] as const;
 
 export const DEFAULT_LAYER_WEIGHTS: Readonly<LayerWeights> = {
-  natalPattern: 0.25,
-  decadal: 0.25,
-  annual: 0.20,
-  sanFeiSiHua: 0.15,
+  natalPattern: 0.30,
+  decadal: 0.30,
+  annual: 0.25,
+  sanFeiSiHua: 0,
   ninePalaceEnv: 0.08,
   dailyAlmanac: 0.07,
 };
@@ -843,14 +851,25 @@ export function normalizeLayerWeights(weights: Partial<LayerWeights>): LayerWeig
   const raw = {} as LayerWeights;
   let sum = 0;
   for (const k of keys) {
-    const v = typeof weights[k] === 'number' && !Number.isNaN(weights[k]) ? Math.max(0.02, weights[k]!) : DEFAULT_LAYER_WEIGHTS[k];
+    const provided = weights[k];
+    if (DEFAULT_LAYER_WEIGHTS[k] === 0 && (provided === undefined || provided === 0)) {
+      raw[k] = 0;
+      continue;
+    }
+    const v = typeof provided === 'number' && !Number.isNaN(provided)
+      ? Math.max(k === 'sanFeiSiHua' ? 0 : 0.02, provided)
+      : DEFAULT_LAYER_WEIGHTS[k];
     raw[k] = v;
     sum += v;
   }
   const out = {} as LayerWeights;
+  const activeKeys = keys.filter(k => raw[k] > 0);
+  const lastActive = activeKeys[activeKeys.length - 1] ?? 'dailyAlmanac';
   let running = 0;
-  keys.forEach((k, idx) => {
-    if (idx === keys.length - 1) {
+  keys.forEach((k) => {
+    if (raw[k] === 0 || sum === 0) {
+      out[k] = 0;
+    } else if (k === lastActive) {
       out[k] = Math.round((1 - running) * 1000) / 1000;
     } else {
       out[k] = Math.round((raw[k] / sum) * 1000) / 1000;
@@ -935,6 +954,7 @@ export function reconcilePrediction(
   } else {
     const keys = Object.keys(DEFAULT_LAYER_WEIGHTS) as (keyof LayerWeights)[];
     for (const k of keys) {
+      if (previousWeights[k] === 0) continue;
       const sig = pred.layerSignals[k] ?? 0;
       const delta =
         actual.hitStatus === 'hit'
@@ -1017,8 +1037,42 @@ export function runCausalPredictionPipeline(options: {
 
   const dmElem = STEM_META[dayMaster]?.element ?? '木';
   const motherElem = (Object.keys(GENERATES) as FiveElement[]).find(k => GENERATES[k] === dmElem) ?? '水';
-  const favStr = `${motherElem}、${dmElem}`;
-  const unfavStr = `${OVERCOMES[dmElem]}`;
+  const childElem = GENERATES[dmElem];
+  const wealthElem = OVERCOMES[dmElem];
+  const officerElem = (Object.keys(OVERCOMES) as FiveElement[]).find(k => OVERCOMES[k] === dmElem) ?? '金';
+
+  // 統計四柱顯性五行與地支藏干五行，計算身強／身弱以確定喜用神與忌神（供 v4 天缺地補人修查表用）
+  const elementCounts: Record<FiveElement, number> = { 木: 0, 火: 0, 土: 0, 金: 0, 水: 0 };
+  const hiddenElementCounts: Record<FiveElement, number> = { 木: 0, 火: 0, 土: 0, 金: 0, 水: 0 };
+  for (const pillar of fourPillars) {
+    const sEl = STEM_META[pillar[0]]?.element;
+    const bEl = BRANCH_PROFILES[pillar[1]]?.mainElement;
+    if (sEl) elementCounts[sEl] += 1;
+    if (bEl) elementCounts[bEl] += 1;
+    for (const h of CAUSAL_BRANCH_HIDDEN_STEMS[pillar[1]] ?? []) {
+      const hEl = STEM_META[h.stem]?.element;
+      if (hEl) hiddenElementCounts[hEl] += 1;
+    }
+  }
+  const supportWeight =
+    elementCounts[dmElem] + elementCounts[motherElem] +
+    (hiddenElementCounts[dmElem] + hiddenElementCounts[motherElem]) * 0.4;
+  const totalWeight =
+    Object.values(elementCounts).reduce((a, b) => a + b, 0) +
+    Object.values(hiddenElementCounts).reduce((a, b) => a + b, 0) * 0.4;
+  const isStrongDayMaster = totalWeight > 0 && supportWeight / totalWeight >= 0.5;
+  const usefulElem: FiveElement = isStrongDayMaster ? wealthElem : motherElem;
+  const avoidElem: FiveElement = isStrongDayMaster ? motherElem : officerElem;
+
+  const favStr = isStrongDayMaster ? `${wealthElem}、${childElem}` : `${motherElem}、${dmElem}`;
+  const unfavStr = isStrongDayMaster ? `${motherElem}、${dmElem}` : `${officerElem}、${wealthElem}`;
+
+  const remedies = computeEarthHumanRemedies({
+    usefulElement: usefulElem,
+    avoidElement: avoidElem,
+    elementCounts,
+    hiddenElementCounts,
+  });
 
   const sanHe = analyzeSanHeBureaus(
     fourPillars.map(p => p[1]),
@@ -1027,6 +1081,14 @@ export function runCausalPredictionPipeline(options: {
     unfavStr,
   );
   const guiren = calculateFuxingAndGuiren(fourPillars, chart, almanac.ganZhiCoordinate.year, almanac.ganZhiCoordinate.day);
+  const treasuryClashes = detectTreasuryClashes(
+    fourPillars.map(p => p[1]),
+    [
+      { label: '流年', branch: almanac.ganZhiCoordinate.year[1] },
+      { label: '流月', branch: almanac.ganZhiCoordinate.month[1] },
+      { label: '流日', branch: almanac.ganZhiCoordinate.day[1] },
+    ],
+  );
 
   // 3. 緣：複用現有五層運限＋三飛四化，補上每層三象分述與逐柱合沖刑害透干
   const yunxian = computeYunxianSnapshot(chart, targetDate);
@@ -1062,15 +1124,31 @@ export function runCausalPredictionPipeline(options: {
     });
   }
 
-  // 4. 固定六層權重（25/25/20/15/8/7）＋ 七條衝突裁決
+  // 4. v4 權重（大環境為閘門不計分；本命30% / 大運大限30% / 流年含小限25% / 九宮方位8% / 流月流日農民曆7%；四化分屬各層）＋ 衝突裁決
   const w = getLayerWeights(sessionId);
-  const natalSig = Math.max(-1, Math.min(1, mf.dualTrack.sanheBackgroundScore / 15));
+  const sihuaSig = Math.max(-1, Math.min(1, mf.dualTrack.flyingMatrixScore / 20));
+  // 生年四化歸本命層，不再獨立拆 15%
+  const natalSig = Math.max(-1, Math.min(1, (mf.dualTrack.sanheBackgroundScore / 15) * 0.6 + sihuaSig * 0.4));
   const decadalSig = triDaXian ? Math.max(-1, Math.min(1, triDaXian.nayinClimate.scoreDelta * 4 + 0.15)) : 0.1;
   // 同源不重複計分：流年干支與九宮年飛星合併為單一年證據
   const annualSig = Math.max(-1, Math.min(1, (triYear.nayinClimate.scoreDelta * 3 + (nineStars.activeSector.annualStar.nature.includes('吉') ? 0.25 : -0.20)) / 2));
-  const sihuaSig = Math.max(-1, Math.min(1, mf.dualTrack.flyingMatrixScore / 20));
   const nineEnvSig = Math.max(-1, Math.min(1, (nineStars.activeSector.amplificationFactor - 1) * 2.5));
   let dailySig = Math.max(-1, Math.min(1, (almanac.clashesUserZodiac ? -0.45 : 0.20) + triDay.nayinClimate.scoreDelta * 2));
+
+  // 大環境閘門（節氣・流年氣象・九宮年飛星，不計分，只輸出「順／逆／平」定總判基調）
+  const annualCenterNature = NINE_STARS_INFO[nineStars.centerStars.annual.star]?.nature ?? '平';
+  const seasonalUseful =
+    seasonalStrength.states.旺 === usefulElem || seasonalStrength.states.相 === usefulElem
+      ? 1
+      : seasonalStrength.states.死 === usefulElem || seasonalStrength.states.囚 === usefulElem
+        ? -1
+        : 0;
+  const macroGateScore =
+    (annualCenterNature.includes('吉') ? 1 : annualCenterNature.includes('凶') ? -1 : 0) +
+    (triYear.nayinClimate.scoreDelta > 0.03 ? 1 : triYear.nayinClimate.scoreDelta < -0.03 ? -1 : 0) +
+    seasonalUseful;
+  const macroGate: MacroGateStatus = macroGateScore >= 1 ? '順' : macroGateScore <= -1 ? '逆' : '平';
+  const macroGateReason = `節氣【${solarTerm.currentTerm}】(${seasonalStrength.states.旺}旺${seasonalStrength.states.相}相) × 流年氣象【${triYear.nayinClimate.name}】× 年中宮【${nineStars.centerStars.annual.name}】→ 大環境定調【${macroGate}】（閘門不計分）`;
 
   const macroDir = decadalSig * w.decadal + annualSig * w.annual;
   let detailDemotedToNoise = false;
@@ -1095,11 +1173,11 @@ export function runCausalPredictionPipeline(options: {
 
   const compositeScore = Math.max(20, Math.min(95, Math.round(62 + weighted * 45)));
   const trend =
-    compositeScore >= 72
-      ? '順勢上揚（大環境與運限共振，務實佈局可見實質收穫）'
-      : compositeScore <= 48
-        ? '收斂修整（外在壓力或化忌收斂較顯，守成排雷即最佳策略）'
-        : '穩中求進（條件中性，關鍵在意識覺察與執行紀律）';
+    macroGate === '順' && compositeScore >= 65
+      ? '【順】順勢承接（大環境與運限共振，務實行動可見實質累積）'
+      : macroGate === '逆' || compositeScore <= 48
+        ? '【逆】收斂排雷（外在壓力或化忌收斂較顯，守成減法即最佳策略）'
+        : '【平】穩中求進（條件中性，關鍵在意識覺察與日常地補人修）';
 
   const startStr = formatYmd(targetDate);
   const windowDays = eventDomain === 'health' ? 14 : eventDomain === 'relationship' ? 30 : 21;
@@ -1153,7 +1231,9 @@ export function runCausalPredictionPipeline(options: {
   const result = {
     input: { date: startStr, directionContext, eventDomain },
     macroEnvironment: {
-      calendarStandard: '立春換年、節氣換月、閏月月中分界（八字與紫微口徑一致）',
+      calendarStandard: '八字立春換年、節氣換月（無閏月）；紫微安星用農曆日；時辰用當地真太陽時分早晚子（v4 鎖定口徑）',
+      macroGate,
+      macroGateReason,
       solarTerm,
       seasonalStrength,
       almanac,
@@ -1166,6 +1246,7 @@ export function runCausalPredictionPipeline(options: {
       mingPalaceNayin: { ganZhi: mingGZ, ...mingNayin, ziweiBureau: bureauByMingNayin },
       sanHe,
       guiren,
+      remedies,
     },
     yuan: {
       triDaXian,
@@ -1175,8 +1256,11 @@ export function runCausalPredictionPipeline(options: {
       triDay,
       triHour,
       natalInteractions,
+      treasuryClashes,
     },
+    remedies,
     conflictResolution: {
+      macroGate,
       weights: w,
       layerSignals,
       compositeScore,
@@ -1188,7 +1272,7 @@ export function runCausalPredictionPipeline(options: {
       predictionId: record?.predictionId ?? null,
       timeWindow,
       confidence,
-      dualReconcileFields: ['條件是否出現', '當時是否覺察並行動'],
+      dualReconcileFields: ['當時的天（運限四化）', '當時的地（環境方位）', '當時的人（本命性情反應）'],
     },
   };
 
@@ -1256,17 +1340,30 @@ export function generateNextDayBedtimeForecast(options: {
   const ly = p.yuan.triMonth;
   const ns = p.macroEnvironment.nineStars;
   const gr = p.yin.guiren.tieredNobleZodiacs;
+  const rem = p.remedies;
+
+  const earthText = rem.earth
+    ? `${rem.weakNoRootUseMother && rem.motherEarth ? `【${rem.usefulElement}弱無根・優先補生我者「${rem.motherElement}」】顏色：${rem.motherEarth.colorsZh}｜五音：${rem.motherEarth.toneZh}｜方位：${rem.motherEarth.directionZh}｜時辰：${rem.motherEarth.hoursZh}；` : ''}喜用【${rem.usefulElement}】地補（表15）— 顏色：${rem.earth.colorsZh}｜五音：${rem.earth.toneZh}｜方位：${rem.earth.directionZh}｜時辰：${rem.earth.hoursZh}｜可多親近貴人生肖【${gr.natalPrimary.zodiacs.join('、')}】`
+    : '喜用神尚未確認，暫不指定五行，先以規律作息與整潔環境為主';
+  const humanText = rem.human
+    ? `人補（表16・${rem.human.natureZh}）：${rem.human.actionsZh}｜明天可以主動選擇的一件事：${rem.human.tomorrowChoiceZh}`
+    : '明天主動留 15 分鐘靜心覺察，再做關鍵決定';
+  const avoidWarn = rem.missingAvoidWarningZh ? `｜⚠️ ${rem.missingAvoidWarningZh}` : '';
+  const treasuryNote = p.yuan.treasuryClashes.length > 0
+    ? `｜四庫沖開庫：${p.yuan.treasuryClashes.map(c => c.noteZh).join('；')}`
+    : '';
 
   const sections = {
-    1: `**1. 總判**：【${formatYmd(nextDay)}】${p.conflictResolution.trend}｜信心程度：${p.verificationLoop.confidence.score}%（${p.verificationLoop.confidence.level}）`,
-    2: `**2. 大環境**：節氣【${p.macroEnvironment.solarTerm.currentTerm}】（${p.macroEnvironment.seasonalStrength.summary}）｜流日【${lr.ganZhi}】明象[${lr.heavenlyStemManifest.tenGod}]／藏干裡象[${lr.earthlyBranchLatent.summary}]／納音[${lr.nayinClimate.summary}]｜九宮方位：${ns.activeSector.summary}`,
-    3: `**3. 工作事業**：十年大限與流年【${ln.ganZhi}】定主軸，流日【${lr.ganZhi}・${lr.heavenlyStemManifest.tenGod}】為日常觸發（大方向壓細節，不因短線雜音改軌）`,
+    1: `**1. 總判**：【${formatYmd(nextDay)}】大環境閘門【${p.macroEnvironment.macroGate}】｜${p.conflictResolution.trend}〔依據：大環境閘門＋五層權重30/30/25/8/7〕`,
+    2: `**2. 大環境**：節氣【${p.macroEnvironment.solarTerm.currentTerm}】（${p.macroEnvironment.seasonalStrength.summary}）｜流日【${lr.ganZhi}】明象[${lr.heavenlyStemManifest.tenGod}]／藏干裡象[${lr.earthlyBranchLatent.summary}]／納音[${lr.nayinClimate.summary}]｜九宮日飛星方位：${ns.activeSector.summary}`,
+    3: `**3. 工作事業**：十年大限（30%）與流年【${ln.ganZhi}】（25%）定主軸，流日【${lr.ganZhi}・${lr.heavenlyStemManifest.tenGod}】為日常觸發（大環境壓細節，四化分屬各層）${treasuryNote}`,
     4: `**4. 財務資源**：回歸財帛宮與化祿落點，祿隨忌走、先核對風險再承接資源；流日納音【${lr.nayinClimate.name}】對年命【${p.yin.yearNayin.name}】呈${lr.nayinClimate.relationToNatal}`,
     5: `**5. 人際關係**：分主次貴人生肖——主貴人【${gr.natalPrimary.zodiacs.join('、')}】、六合一對一【${gr.liuHeOneOnOne.zodiacs.join('、')}】、三合團隊【${gr.sanHeTeam.zodiacs.join('、')}】、流年【${gr.annualTransit.zodiacs.join('、')}】、流日【${gr.dailyTransit.zodiacs.join('、')}】；三合補局：${p.yin.sanHe.triggeredWindows.map(t => t.triggerWindowNote).join('；') || '無新補局'}`,
     6: `**6. 健康精力**：配合節氣【${p.macroEnvironment.solarTerm.currentTerm}】作息調養（${p.macroEnvironment.solarTerm.tiaoHouAdvice ?? '規律作息、避免過勞'}；僅作精力節律參考，不作醫療診斷）`,
     7: `**7. 納音層**：本命年命【${p.yin.fourPillars[0]}・${p.yin.yearNayin.name}】／命宮【${p.yin.mingPalaceNayin.ganZhi}・${p.yin.mingPalaceNayin.name}（定${p.yin.mingPalaceNayin.ziweiBureau}）】；流年【${ln.nayinClimate.name}】、流月【${ly.nayinClimate.name}】、流日【${lr.nayinClimate.name}】`,
     8: `**8. 時段與方位**：重要溝通／核對吉時【${p.macroEnvironment.almanac.jiShi.slice(0, 3).map(x => `${x.label}[${x.shen}]`).join('、')}】｜避免爭辯【${p.macroEnvironment.almanac.avoidDebateHours.slice(0, 2).join('、') || '日沖時段'}】｜${ns.activeDirectionAdvice}`,
-    9: `**9. 驗證欄位（隔日晚間對帳）**：預測編號 ${p.verificationLoop.predictionId}｜時間窗 ${formatYmd(nextDay)}｜信心 ${p.verificationLoop.confidence.score}%｜對帳雙欄：① 條件是否出現 ② 當時是否覺察並行動`,
+    9: `**9. 地補與人補**：${earthText}｜${humanText}${avoidWarn} ${rem.basisTag}`,
+    10: `**10. 今日回溯（決策回溯 7 步，不做對錯評分）**：回顧今天最重要的一個決定，從「① 事件與決定 → ② 當時的天（運限四化）→ ③ 當時的地（環境方位）→ ④ 當時的人（本命性情反應）→ ⑤ 理解原因（不說早知道就）→ ⑥ 這個決定引動的新因 → ⑦ 往後的地補與人補」溫柔整理，把每一次選擇化為下次更清醒的起點。`,
   };
 
   const markdown = Object.values(sections).join('\n');
@@ -1299,17 +1396,27 @@ export function serializeCausalSupplementForPrompt(
   const ln = p.yuan.triYear;
   const ly = p.yuan.triMonth;
   const gr = p.yin.guiren;
+  const rem = p.remedies;
+
+  const remedyLine = rem.earth && rem.human
+    ? `- 天缺地補人修（表15＋表16）：${rem.basisTag}｜地補（顏色:${rem.earth.colorsZh}／五音:${rem.earth.toneZh}／方位:${rem.earth.directionZh}／時辰:${rem.earth.hoursZh}` +
+      `${rem.weakNoRootUseMother && rem.motherEarth ? `；⚠️ ${rem.usefulElement}弱無根優先補生我者${rem.motherElement}[顏色:${rem.motherEarth.colorsZh}／方位:${rem.motherEarth.directionZh}]` : ''}）｜人補（${rem.human.natureZh}）：${rem.human.actionsZh}｜明天可主動選擇：${rem.human.tomorrowChoiceZh}` +
+      `${rem.missingAvoidWarningZh ? `｜⚠️ ${rem.missingAvoidWarningZh}` : ''}`
+    : `- 天缺地補人修：喜用神尚未確認，先不指定五行，建議規律作息與覺察練習`;
 
   return [
-    `### 因果預測補強實算（大環境九宮／農民曆／藏干三象／三合局／納音／分層貴人／固定權重 25-25-20-15-8-7）`,
+    `### 因果預測補強實算 v4（大環境閘門不計分／本命30-大運30-流年25-九宮8-流月日7／四化分屬各層／天缺地補人修）`,
     `- 曆法與座標：${m.calendarStandard}｜干支座標：${m.almanac.ganZhiCoordinate.formatted}｜${p.input.directionContext.label}`,
+    `- 大環境閘門（不計分，定總判基調）：【${m.macroGate}】｜${m.macroGateReason}`,
     `- 季節旺衰與農民曆：${m.seasonalStrength.summary}｜${m.almanac.lunarDate}（${m.almanac.leapMonthNote}）｜${m.almanac.chong} ${m.almanac.sha}｜黃道吉時：${m.almanac.jiShi.slice(0, 4).map(x => `${x.label}[${x.shen}]`).join('、')}`,
     `- 九宮飛星（年${m.nineStars.centerStars.annual.name}・月${m.nineStars.centerStars.monthly.name}・日${m.nineStars.centerStars.daily.name}入中）：${m.nineStars.activeSector.summary}｜${m.nineStars.activeDirectionAdvice}`,
     `- 五行納音：年命【${p.yin.fourPillars[0]}・${p.yin.yearNayin.name}】｜命宮納音【${p.yin.mingPalaceNayin.ganZhi}・${p.yin.mingPalaceNayin.name}→定${p.yin.mingPalaceNayin.ziweiBureau}】｜流年${ln.nayinClimate.name}・流月${ly.nayinClimate.name}・流日${lr.nayinClimate.name}（僅作氣象輔助，不單獨下結論）`,
     `- 地支藏干三層分述（流日${lr.ganZhi}）：明象[${lr.heavenlyStemManifest.tenGod}]／裡象[${lr.earthlyBranchLatent.summary}；${lr.earthlyBranchLatent.theme}]／納音[${lr.nayinClimate.summary}]（${lr.threeLayerDivergence.presentationRule}）`,
     `- 地支三合局（五行匯聚，與納音／紫微三方四正分列）：${p.yin.sanHe.activeBureaus.map(b => `${b.bureauName}[${b.combinedStatus}・${b.favorableVerdict}]`).join('；') || '無成局或半三合'}${p.yin.sanHe.triggeredWindows.length ? `｜補局觸發：${p.yin.sanHe.triggeredWindows.map(t => t.triggerWindowNote).join('；')}` : ''}`,
+    ...(p.yuan.treasuryClashes.length > 0 ? [`- 四庫沖開庫（表7）：${p.yuan.treasuryClashes.map(c => c.noteZh).join('；')}`] : []),
     `- 福星與貴人生肖（分主次）：${gr.summary}｜${gr.shishen.note}｜天魁${gr.tianKuiTianYue.tianKui}・天鉞${gr.tianKuiTianYue.tianYue}`,
     ...(p.yuan.natalInteractions.length > 0 ? [`- 運限×本命四柱逐柱互動：${p.yuan.natalInteractions.slice(0, 4).join('；')}`] : []),
-    `- 權重裁決與驗證閉環：固定權重(本命25%/大限大運25%/流年小限20%/三飛四化15%/九宮8%/流月日農民曆7%)，同源不重複計分、大環境壓細節；動能 ${p.conflictResolution.compositeScore}/100｜觀察時間窗：${p.verificationLoop.timeWindow.label}｜信心程度：${p.verificationLoop.confidence.score}%（${p.verificationLoop.confidence.level}）`,
+    remedyLine,
+    `- v4 權重裁決與決策回溯原則：大環境為閘門不計分（${m.macroGate}），計分層合計100%（本命30%／大運大限30%／流年含小限25%／九宮個人方位8%／流月流日農民曆7%，四化分屬各層不單獨計分），同源不重複計分、大環境壓細節；不做對錯驗證或打分，有事件或決定時採七步決策回溯還原當時的天・地・人。`,
   ].join('\n');
 }

@@ -440,7 +440,7 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi, onAskAi }: Cha
             color: activeTab === 'causal' ? 'var(--ac)' : 'var(--tx-2)',
           }}
         >
-          {isTh ? '9 ขั้น/เช็กผล' : '因果九段'}
+          {isTh ? '10 ขั้น/เสริมดวง' : '因果十段'}
         </button>
       </div>
 
