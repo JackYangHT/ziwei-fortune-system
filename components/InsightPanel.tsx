@@ -35,6 +35,8 @@ interface InsightPanelProps {
   onMessagesChange?: (messages: ProfileMessage[]) => void;
   /** 当前档案名（仅用于展示本机保存状态） */
   profileName?: string | null;
+  /** 由外部面板（如八字/磁場/命中規則卡片的「問 AI」按鈕）觸發的提問 */
+  externalQuestion?: { id: number; text: string } | null;
 }
 
 const TOPICS = [
@@ -201,9 +203,11 @@ export default function InsightPanel({
   initialMessages,
   onMessagesChange,
   profileName,
+  externalQuestion,
 }: InsightPanelProps) {
   const { lang } = useLanguage();
   const [messages, setMessages] = useState<Message[]>(() => initialMessages ?? []);
+  const lastExternalQId = useRef<number | null>(null);
   const [input, setInput] = useState('');
   const [selectedFacts, setSelectedFacts] = useState<Record<string, string[]>>({});
   const [loading, setLoading] = useState(false);
@@ -279,6 +283,13 @@ export default function InsightPanel({
     };
   }, [chart]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // 接收來自八字／磁場／命中規則卡片的一鍵「問 AI」提問
+  useEffect(() => {
+    if (!externalQuestion?.text || externalQuestion.id === lastExternalQId.current) return;
+    lastExternalQId.current = externalQuestion.id;
+    sendMessage(externalQuestion.text, false);
+  }, [externalQuestion]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Inject palace analysis when palace selected
   useEffect(() => {
     if (!selectedPalace || selectedPalace.branch === lastPalaceBranch.current) return;
@@ -287,13 +298,16 @@ export default function InsightPanel({
     const majorStars = selectedPalace.stars.filter(s => s.type === 'major');
     const starDesc = majorStars.length > 0
       ? majorStars.map(s => `${s.name}${s.siHua ? '化' + s.siHua : ''}`).join('、')
-      : '空宫（借对宫）';
+      : '空宮（借對宮）';
     const role = PALACE_ROLES[selectedPalace.name] ?? '';
 
-    const prompt = `【初診問診 · ${selectedPalace.name}】請全程使用繁體中文，聚焦我的【${selectedPalace.name}】（主管：${role}，主星：${starDesc}），結合其三方四正與飛星化忌／煞星交會點，找出此宮位最強的內耗病灶。
+    const prompt =
+      lang === 'th'
+        ? `กรุณาอธิบายเรือน【${selectedPalace.name}】ของฉันอย่างละเอียดเป็นภาษาไทย (หัวข้อ: ${role}, ดาวหลัก: ${starDesc}) โดยคำนวณตามสูตรจีนแท้ (三方四正 และ 三飛四化) พร้อมบอกจุดเด่น ข้อควรระวัง และวิธีปรับตัวที่ทำได้จริงครับ`
+        : `【初診問診 · ${selectedPalace.name}】請聚焦我的【${selectedPalace.name}】（主管：${role}，主星：${starDesc}），結合其三方四正與飛星化忌／煞星交會點，找出此宮位最強的內耗病灶。
 本輪為問診起手式：**只輸出【生活場景】與【命盤印證】**（先共情，再拋出具體生活場景向我反問求證），然後暫停等我確認，不要提前輸出後四步處方。`;
 
-    sendMessage(prompt, true);
+    sendMessage(prompt, lang !== 'th');
   }, [selectedPalace]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 注入四化飛化分析

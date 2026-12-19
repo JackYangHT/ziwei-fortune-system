@@ -45,9 +45,18 @@ export default function ChartPage() {
   const [view, setView] = useState<TimeView>('mingpan');
   const [liunianYear, setLiunianYear] = useState(() => new Date().getFullYear());
   const [rightMode, setRightMode] = useState<'sidePanel' | 'ai' | 'both'>('ai');
+  const [externalQuestion, setExternalQuestion] = useState<{ id: number; text: string } | null>(null);
 
   const handlePalaceSelect = useCallback((palace: Palace) => {
     setSelectedPalace(palace);
+    setRightMode(prev => (prev === 'sidePanel' ? 'ai' : prev));
+  }, []);
+
+  const handleAskAiFromSidePanel = useCallback((questionText: string) => {
+    const clean = questionText.trim();
+    if (!clean) return;
+    setRightMode(prev => (prev === 'sidePanel' ? 'ai' : prev));
+    setExternalQuestion({ id: Date.now(), text: clean });
   }, []);
 
   /** 加载已保存的本地档案（含命盘、八字与完整对话记录） */
@@ -511,6 +520,7 @@ export default function ChartPage() {
               initialMessages={activeProfile?.messages}
               onMessagesChange={handleMessagesChange}
               profileName={activeProfile?.name}
+              externalQuestion={externalQuestion}
             />
           </div>
 
@@ -521,6 +531,7 @@ export default function ChartPage() {
               chart={chart}
               referenceYear={liunianYear}
               initialBazi={activeProfile?.baziData}
+              onAskAi={handleAskAiFromSidePanel}
             />
           </div>
         </div>

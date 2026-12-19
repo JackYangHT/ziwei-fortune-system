@@ -15,6 +15,11 @@ import {
   toTraditionalGenderDir,
   toTraditionalTenGod,
 } from '@/lib/i18n/bazi-thai';
+import {
+  formatVectorTrajectory,
+  localizeFlyingRule,
+  localizePalaceName,
+} from '@/lib/i18n/rules-i18n';
 import { computeBazi } from '@/lib/bazi/chart';
 import type { FiveElement } from '@/lib/bazi/classical-tables';
 import type {
@@ -37,6 +42,8 @@ export interface ChartSidePanelProps {
   referenceYear?: number;
   /** 可选：从本地档案库加载的八字快照，免重复计算 */
   initialBazi?: BaziChart | null;
+  /** 點擊「問 AI」或在面板下方直接輸入問題時的回調 */
+  onAskAi?: (question: string) => void;
 }
 
 type SideTab = 'bazi' | 'magnetic' | 'rules';
@@ -173,11 +180,12 @@ const RULE_LEVEL_STYLE: Record<
   },
 };
 
-function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePanelProps) {
+function ChartSidePanelInner({ chart, referenceYear, initialBazi, onAskAi }: ChartSidePanelProps) {
   const { lang } = useLanguage();
   const isTh = lang === 'th';
   const defaultYear = referenceYear ?? new Date().getFullYear();
   const [activeTab, setActiveTab] = useState<SideTab>('bazi');
+  const [quickQuestion, setQuickQuestion] = useState('');
   const [daXianIndex, setDaXianIndex] = useState<number>(() =>
     chart.currentDaXianIndex >= 0 ? chart.currentDaXianIndex : 0,
   );
@@ -527,12 +535,53 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                           .join(' ｜ ')}
                       </p>
                     )}
-                    <p className="text-[10px]" style={{ color: 'var(--tx-3)' }}>
-                      💡 หากต้องการคำอธิบายเจาะลึกเฉพาะคำถามของคุณ (การงาน การเงิน ความรัก สุขภาพ) ให้กดแท็บ <strong>「AI วิเคราะห์ดวง」</strong> ด้านบนได้เลยครับ
-                    </p>
+                    <div className="pt-1 flex items-center justify-between gap-2 flex-wrap">
+                      <span className="text-[10px]" style={{ color: 'var(--tx-3)' }}>
+                        💡 อยากให้ AI อธิบายเจาะลึกดวงปาจื้อนี้?
+                      </span>
+                      {onAskAi && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onAskAi(
+                              `กรุณาอธิบายผังปาจื้อ (八字) ของฉัน (${bazi.rawFourPillars.join(' ')}, ดิถีหลัก ${bazi.dayMaster}${bazi.dayMasterElement}) อย่างละเอียดเป็นภาษาไทย ทั้งจุดแข็ง สมดุล 5 ธาตุ ดาวเกื้อหนุน และแนวทางปรับใช้ในชีวิตจริงครับ`,
+                            )
+                          }
+                          className="text-[10px] font-semibold px-2.5 py-1 rounded-full cursor-pointer transition-all"
+                          style={{
+                            background: 'rgba(212,168,67,0.18)',
+                            border: '1px solid rgba(212,168,67,0.45)',
+                            color: 'var(--ac)',
+                          }}
+                        >
+                          💬 ถาม AI เจาะลึกปาจื้อนี้ →
+                        </button>
+                      )}
+                    </div>
                   </div>
                 );
               })()}
+
+              {!isTh && onAskAi && (
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onAskAi(
+                        `請幫我深入解讀我的四柱八字（${bazi.rawFourPillars.join(' ')}，日主${bazi.dayMaster}${bazi.dayMasterElement}）的五行強弱、藏干十神、納音與目前大運流年重點。`,
+                      )
+                    }
+                    className="text-[10.5px] font-semibold px-3 py-1 rounded-full cursor-pointer transition-all"
+                    style={{
+                      background: 'rgba(212,168,67,0.14)',
+                      border: '1px solid rgba(212,168,67,0.4)',
+                      color: 'var(--ac)',
+                    }}
+                  >
+                    💬 問 AI 深入解讀這張八字盤 →
+                  </button>
+                </div>
+              )}
 
               {/* 四柱八字核心盤 */}
               <div>
@@ -1468,11 +1517,34 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                         </div>
 
                         <div
-                          className="text-[9px] leading-relaxed"
-                          style={{ color: 'var(--tx-3)' }}
+                          className="text-[9.5px] leading-relaxed"
+                          style={{ color: 'var(--tx-2)' }}
                         >
-                          {vec.trajectory}
+                          {formatVectorTrajectory(vec, isTh)}
                         </div>
+
+                        {onAskAi && (
+                          <div className="pt-1 flex justify-end">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onAskAi(
+                                  isTh
+                                    ? `ช่วยอธิบายเส้นทางพลัง 祿隨忌走 นี้ให้เข้าใจง่ายเป็นภาษาไทยหน่อยครับ: จาก ${vec.sourcePalace} (${vec.stemName}${vec.sourceBranchName}) ดาว ${vec.luStar}化祿 เข้า ${vec.luTargetPalace} และ ${vec.jiStar}化忌 เข้า ${vec.jiTargetPalace} หมายถึงอะไรและควรรับมืออย่างไร?`
+                                    : `請幫我詳細解釋這條祿隨忌走軌跡：由${vec.sourcePalace}（${vec.stemName}${vec.sourceBranchName}）飛出，${vec.luStar}化祿入${vec.luTargetPalace}、${vec.jiStar}化忌入${vec.jiTargetPalace}，在生活上該怎麼承接與收斂？`,
+                                )
+                              }
+                              className="text-[9.5px] px-2 py-0.5 rounded-full cursor-pointer"
+                              style={{
+                                background: 'rgba(212,168,67,0.12)',
+                                border: '1px solid rgba(212,168,67,0.35)',
+                                color: 'var(--ac)',
+                              }}
+                            >
+                              {isTh ? '💬 ถาม AI อธิบายเส้นทางนี้ →' : '💬 問 AI 解說此軌跡 →'}
+                            </button>
+                          </div>
+                        )}
                       </div>
                     );
                   })}
@@ -1500,7 +1572,7 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                   }}
                 >
                   <strong style={{ color: 'var(--ac)' }}>🇹🇭 กติกาที่ตรวจพบในผังดวงของคุณ:</strong>{' '}
-                  ด้านล่างคือรูปแบบพลังงานจากคลังกติกาโหราศาสตร์จีนแท้ (คงข้อความต้นฉบับจีนเพื่อให้ตรวจสอบได้ตรงสูตร) แนะนำให้กดแท็บ <strong>「AI วิเคราะห์ดวง」</strong> เพื่อฟังคำแปลภาษาไทยที่เข้ากับสถานการณ์จริงของคุณครับ
+                  แปลคำอธิบายครบทั้ง 44 กติกาเป็นภาษาไทยพร้อมอักษรจีนอ้างอิง คุณสามารถกดปุ่ม <strong>「💬 ถาม AI เจาะลึกข้อนี้」</strong> บนการ์ดใดก็ได้ หรือพิมพ์ถามในช่องด้านล่างทันทีครับ
                 </div>
               )}
 
@@ -1599,6 +1671,7 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                       <div className="space-y-2">
                         {group.hits.map((hit) => {
                           const lvStyle = RULE_LEVEL_STYLE[hit.level];
+                          const localized = localizeFlyingRule(hit, isTh);
                           return (
                             <div
                               key={hit.id}
@@ -1608,18 +1681,18 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                                 border: `1px solid ${lvStyle.border}`,
                               }}
                             >
-                              <div className="flex items-center justify-between gap-2">
-                                <div className="flex items-center gap-1.5 min-w-0">
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="flex items-start gap-1.5 min-w-0 flex-wrap">
                                   <span
                                     className={`text-[9px] px-1.5 py-0.5 rounded border font-medium flex-shrink-0 ${lvStyle.badge}`}
                                   >
                                     {isTh ? lvStyle.labelTh : lvStyle.label}
                                   </span>
                                   <span
-                                    className="text-[11px] font-semibold truncate"
+                                    className="text-[11px] font-semibold leading-snug break-words"
                                     style={{ color: 'var(--tx-1)' }}
                                   >
-                                    {hit.name}
+                                    {localized.name}
                                   </span>
                                 </div>
                                 <span
@@ -1641,24 +1714,47 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
                                   {hit.palaces.map((pName) => (
                                     <span
                                       key={`${hit.id}-${pName}`}
-                                      className="text-[8px] px-1.5 py-0.5 rounded"
+                                      className="text-[8.5px] px-1.5 py-0.5 rounded"
                                       style={{
                                         background: 'rgba(212,168,67,0.1)',
                                         color: 'var(--ac)',
                                       }}
                                     >
-                                      {pName}
+                                      {localizePalaceName(pName, isTh)}
                                     </span>
                                   ))}
                                 </div>
                               )}
 
                               <p
-                                className="text-[10px] leading-relaxed"
+                                className="text-[10.5px] leading-relaxed"
                                 style={{ color: 'var(--tx-2)' }}
                               >
-                                {hit.detail}
+                                {localized.detail}
                               </p>
+
+                              {onAskAi && (
+                                <div className="pt-1 flex justify-end">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      onAskAi(
+                                        isTh
+                                          ? `ช่วยเจาะลึกกติกา「${localized.name}」ในดวงของฉันเป็นภาษาไทยหน่อยครับ ว่าในปี ${activeYear} นี้จะส่งผลในชีวิตจริงอย่างไร และฉันควรปรับตัวหรือวางแผนอย่างไรดี?`
+                                          : `請幫我深入解析我命盤命中的「${localized.name}」，在 ${activeYear} 年會如何顯現在生活裡？我該怎麼調整與把握？`,
+                                      )
+                                    }
+                                    className="text-[9.5px] font-medium px-2.5 py-1 rounded-full cursor-pointer transition-all"
+                                    style={{
+                                      background: 'rgba(212,168,67,0.14)',
+                                      border: '1px solid rgba(212,168,67,0.38)',
+                                      color: 'var(--ac)',
+                                    }}
+                                  >
+                                    {isTh ? '💬 ถาม AI เจาะลึกข้อนี้ →' : '💬 問 AI 詳細解說 →'}
+                                  </button>
+                                </div>
+                              )}
                             </div>
                           );
                         })}
@@ -1671,6 +1767,52 @@ function ChartSidePanelInner({ chart, referenceYear, initialBazi }: ChartSidePan
           )
         )}
       </div>
+
+      {/* 底部常駐快捷提問列（無論停在哪個分頁，都能直接打字問 AI） */}
+      {onAskAi && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!quickQuestion.trim()) return;
+            onAskAi(quickQuestion.trim());
+            setQuickQuestion('');
+          }}
+          className="p-2.5 flex items-center gap-2"
+          style={{
+            background: 'var(--bg-1)',
+            borderTop: '1px solid var(--bdr)',
+          }}
+        >
+          <input
+            type="text"
+            value={quickQuestion}
+            onChange={(e) => setQuickQuestion(e.target.value)}
+            placeholder={
+              isTh
+                ? 'พิมพ์คำถามที่อยากให้ AI อธิบายเพิ่มเกี่ยวกับดวงนี้ได้เลย…'
+                : '對八字、磁場或命中規則有疑問？直接輸入問 AI…'
+            }
+            className="flex-1 min-w-0 rounded-lg px-2.5 py-1.5 text-[11px] focus:outline-none"
+            style={{
+              background: 'var(--bg-card)',
+              border: '1px solid var(--bdr-med)',
+              color: 'var(--tx-0)',
+            }}
+          />
+          <button
+            type="submit"
+            disabled={!quickQuestion.trim()}
+            className="px-3 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer disabled:opacity-40 whitespace-nowrap"
+            style={{
+              background: 'rgba(212,168,67,0.18)',
+              border: '1px solid rgba(212,168,67,0.42)',
+              color: 'var(--ac)',
+            }}
+          >
+            {isTh ? 'ถาม AI' : '問 AI'}
+          </button>
+        </form>
+      )}
     </div>
   );
 }
