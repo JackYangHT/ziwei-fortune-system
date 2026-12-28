@@ -4,6 +4,9 @@ import type { BirthInfo, ZiweiChart } from './ziwei/types';
 import type { BaziChart } from './bazi/types';
 import type { BirthFormState } from '@/components/BirthForm';
 import type { HemingRelationType } from './ai-client';
+import { formToBirthInfo } from './ziwei/share';
+import { generateChart } from './ziwei/algorithm';
+import { computeBazi } from './bazi/chart';
 
 export interface ProfileMessage {
   role: 'user' | 'assistant';
@@ -63,6 +66,8 @@ const PROFILE_STORE = 'profiles';
 const HEMING_STORE = 'heming_records';
 const FALLBACK_PROFILES_KEY = 'ziwei_local_profiles_v1';
 const FALLBACK_HEMING_KEY = 'ziwei_local_heming_v1';
+const LEGACY_HISTORY_KEY = 'ziwei_history';
+const LEGACY_HISTORY_RESCUED_KEY = 'ziwei_legacy_history_rescued_v1';
 const ACTIVE_PROFILE_KEY = 'ziwei_active_profile_name';
 const ACTIVE_HEMING_KEY = 'ziwei_active_heming_id';
 export const PROFILES_CHANGED_EVENT = 'ziwei-profiles-changed';
@@ -193,6 +198,197 @@ function sortByUpdatedDesc<T extends { updatedAt?: number }>(list: T[]): T[] {
   return [...list].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
 }
 
+function pickRicherRecord<T extends { messages?: ProfileMessage[]; updatedAt?: number }>(a: T, b: T): T {
+  const aMsgs = Array.isArray(a.messages) ? a.messages.length : 0;
+  const bMsgs = Array.isArray(b.messages) ? b.messages.length : 0;
+  if (aMsgs !== bMsgs) {
+    return aMsgs > bMsgs ? a : b;
+  }
+  return (a.updatedAt || 0) >= (b.updatedAt || 0) ? a : b;
+}
+
+function mergeProfileLists(primary: Profile[], secondary: Profile[]): { merged: Profile[]; needsSyncToIdb: Profile[] } {
+  const byKey = new Map<string, Profile>();
+  const primaryIds = new Set(primary.map(p => p.id));
+
+  for (const p of primary) {
+    const key = normalizeName(p.name) || p.id;
+    const prev = byKey.get(key);
+    byKey.set(key, prev ? pickRicherRecord(prev, p) : p);
+  }
+
+  const needsSyncToIdb: Profile[] = [];
+  for (const p of secondary) {
+    const key = normalizeName(p.name) || p.id;
+    const prev = byKey.get(key);
+    if (!prev) {
+      byKey.set(key, p);
+      if (!primaryIds.has(p.id)) {
+        needsSyncToIdb.push(p);
+      }
+    } else {
+      const winner = pickRicherRecord(prev, p);
+      if (winner === p) {
+        byKey.set(key, p);
+        needsSyncToIdb.push(p);
+      }
+    }
+  }
+
+  return {
+    merged: sortByUpdatedDesc(Array.from(byKey.values())),
+    needsSyncToIdb,
+  };
+}
+
+function mergeHemingLists(
+  primary: HemingRecord[],
+  secondary: HemingRecord[],
+): { merged: HemingRecord[]; needsSyncToIdb: HemingRecord[] } {
+  const byId = new Map<string, HemingRecord>();
+  const primaryIds = new Set(primary.map(r => r.id));
+
+  for (const r of primary) {
+    byId.set(r.id, r);
+  }
+
+  const needsSyncToIdb: HemingRecord[] = [];
+  for (const r of secondary) {
+    const prev = byId.get(r.id);
+    if (!prev) {
+      byId.set(r.id, r);
+      if (!primaryIds.has(r.id)) {
+        needsSyncToIdb.push(r);
+      }
+    } else {
+      const winner = pickRicherRecord(prev, r);
+      if (winner === r) {
+        byId.set(r.id, r);
+        needsSyncToIdb.push(r);
+      }
+    }
+  }
+
+  return {
+    merged: sortByUpdatedDesc(Array.from(byId.values())),
+    needsSyncToIdb,
+  };
+}
+
+interface LegacyHistoryEntry {
+  id: string;
+  label?: string;
+  form?: BirthFormState;
+  savedAt?: number;
+}
+
+function isSameBirthRecord(a: ProfileBirthInfo, form: BirthFormState): boolean {
+  const y = Number(form.year);
+  const m = Number(form.month);
+  const d = Number(form.day);
+  const h = form.unknownTime ? 12 : Number(form.clockHour || 0);
+  if (a.year !== y || a.month !== m || a.day !== d || a.gender !== form.gender) {
+    return false;
+  }
+  if (a.formSnapshot) {
+    return (
+      a.formSnapshot.clockHour === form.clockHour &&
+      a.formSnapshot.clockMinute === form.clockMinute &&
+      Boolean(a.formSnapshot.unknownTime) === Boolean(form.unknownTime)
+    );
+  }
+  return a.hour === h;
+}
+
+/**
+ * 救援舊版 localStorage `ziwei_history` 中的排盤紀錄，轉存為完整本機檔案（不刪除原資料）。
+ */
+async function rescueLegacyHistoryProfiles(existing: Profile[]): Promise<Profile[]> {
+  if (!isBrowser()) return [];
+  try {
+    if (window.localStorage.getItem(LEGACY_HISTORY_RESCUED_KEY) === '1') {
+      return [];
+    }
+    const raw = window.localStorage.getItem(LEGACY_HISTORY_KEY);
+    if (!raw) {
+      window.localStorage.setItem(LEGACY_HISTORY_RESCUED_KEY, '1');
+      return [];
+    }
+    const entries = JSON.parse(raw) as LegacyHistoryEntry[];
+    if (!Array.isArray(entries) || entries.length === 0) {
+      window.localStorage.setItem(LEGACY_HISTORY_RESCUED_KEY, '1');
+      return [];
+    }
+
+    const rescued: Profile[] = [];
+    for (const entry of entries) {
+      if (!entry?.form || !entry.form.year || !entry.form.month || !entry.form.day) continue;
+      const alreadyExists = existing.some(p => isSameBirthRecord(p.birthInfo, entry.form!));
+      if (alreadyExists) continue;
+
+      try {
+        const birthInfo = formToBirthInfo(entry.form);
+        const chartData = generateChart(birthInfo);
+        const baziData = computeBazi({
+          chart: chartData,
+          gender: birthInfo.gender === 'male' ? 'M' : 'F',
+          referenceYear: new Date().getFullYear(),
+        });
+        const cleanName =
+          entry.form.name?.trim() ||
+          entry.label?.trim() ||
+          `命主（${birthInfo.year}-${birthInfo.month}-${birthInfo.day} ${birthInfo.gender === 'male' ? '男' : '女'}）`;
+        const ts = typeof entry.savedAt === 'number' && entry.savedAt > 0 ? entry.savedAt : Date.now();
+        const profile: Profile = {
+          id: entry.id ? `legacy_${entry.id}` : generateProfileId(),
+          name: cleanName,
+          birthInfo: {
+            ...birthInfo,
+            name: cleanName,
+            formSnapshot: entry.form,
+          },
+          chartData,
+          baziData,
+          messages: [],
+          createdAt: ts,
+          updatedAt: ts,
+        };
+        rescued.push(profile);
+        existing.push(profile);
+      } catch {
+        // 單筆舊紀錄格式異常時略過，不影響其餘救援
+      }
+    }
+
+    if (rescued.length > 0) {
+      if (hasIndexedDb()) {
+        try {
+          const db = await openDb();
+          await new Promise<void>((resolve, reject) => {
+            const tx = db.transaction(PROFILE_STORE, 'readwrite');
+            const store = tx.objectStore(PROFILE_STORE);
+            for (const rec of rescued) {
+              store.put(rec);
+            }
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch {
+          // ignore
+        }
+      }
+      const prevLs = readFallbackList<Profile>(FALLBACK_PROFILES_KEY);
+      const { merged } = mergeProfileLists(rescued, prevLs);
+      writeFallbackList(FALLBACK_PROFILES_KEY, merged.slice(0, 20));
+    }
+
+    window.localStorage.setItem(LEGACY_HISTORY_RESCUED_KEY, '1');
+    return rescued;
+  } catch {
+    return [];
+  }
+}
+
 // ============================================================================
 // 個人命盤檔案 (Profile) CRUD
 // ============================================================================
@@ -200,23 +396,49 @@ function sortByUpdatedDesc<T extends { updatedAt?: number }>(list: T[]): T[] {
 export async function getAllProfiles(): Promise<Profile[]> {
   if (!isBrowser()) return [];
 
+  const lsItems = readFallbackList<Profile>(FALLBACK_PROFILES_KEY);
+  let idbItems: Profile[] = [];
+
   if (hasIndexedDb()) {
     try {
       const db = await openDb();
-      const items = await new Promise<Profile[]>((resolve, reject) => {
+      idbItems = await new Promise<Profile[]>((resolve, reject) => {
         const tx = db.transaction(PROFILE_STORE, 'readonly');
         const store = tx.objectStore(PROFILE_STORE);
         const req = store.getAll();
         req.onsuccess = () => resolve((req.result as Profile[]) ?? []);
         req.onerror = () => reject(req.error);
       });
-      return sortByUpdatedDesc(items);
     } catch {
       // 自動降級至 localStorage
     }
   }
 
-  return sortByUpdatedDesc(readFallbackList<Profile>(FALLBACK_PROFILES_KEY));
+  const { merged, needsSyncToIdb } = mergeProfileLists(idbItems, lsItems);
+
+  if (needsSyncToIdb.length > 0 && hasIndexedDb()) {
+    try {
+      const db = await openDb();
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(PROFILE_STORE, 'readwrite');
+        const store = tx.objectStore(PROFILE_STORE);
+        for (const rec of needsSyncToIdb) {
+          store.put(rec);
+        }
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch {
+      // ignore sync error
+    }
+  }
+
+  const rescued = await rescueLegacyHistoryProfiles([...merged]);
+  if (rescued.length > 0) {
+    return sortByUpdatedDesc([...merged, ...rescued]);
+  }
+
+  return merged;
 }
 
 export async function loadProfile(name: string): Promise<Profile | null> {
@@ -332,23 +554,44 @@ export async function deleteProfile(name: string): Promise<boolean> {
 export async function getAllHemingRecords(): Promise<HemingRecord[]> {
   if (!isBrowser()) return [];
 
+  const lsItems = readFallbackList<HemingRecord>(FALLBACK_HEMING_KEY);
+  let idbItems: HemingRecord[] = [];
+
   if (hasIndexedDb()) {
     try {
       const db = await openDb();
-      const items = await new Promise<HemingRecord[]>((resolve, reject) => {
+      idbItems = await new Promise<HemingRecord[]>((resolve, reject) => {
         const tx = db.transaction(HEMING_STORE, 'readonly');
         const store = tx.objectStore(HEMING_STORE);
         const req = store.getAll();
         req.onsuccess = () => resolve((req.result as HemingRecord[]) ?? []);
         req.onerror = () => reject(req.error);
       });
-      return sortByUpdatedDesc(items);
     } catch {
       // 自動降級至 localStorage
     }
   }
 
-  return sortByUpdatedDesc(readFallbackList<HemingRecord>(FALLBACK_HEMING_KEY));
+  const { merged, needsSyncToIdb } = mergeHemingLists(idbItems, lsItems);
+
+  if (needsSyncToIdb.length > 0 && hasIndexedDb()) {
+    try {
+      const db = await openDb();
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(HEMING_STORE, 'readwrite');
+        const store = tx.objectStore(HEMING_STORE);
+        for (const rec of needsSyncToIdb) {
+          store.put(rec);
+        }
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch {
+      // ignore sync error
+    }
+  }
+
+  return merged;
 }
 
 export async function loadHemingRecord(title: string): Promise<HemingRecord | null> {
@@ -445,13 +688,16 @@ export async function deleteHemingRecord(idOrTitle: string): Promise<boolean> {
   return true;
 }
 
-/** 記錄／讀取最近開啟的個人檔案名與合盤 ID（僅本機 sessionStorage，用於跨頁跳轉銜接） */
+/** 記錄／讀取最近開啟的個人檔案名與合盤 ID（持久化至本機 localStorage，並同步 sessionStorage 供跨頁銜接） */
 export function setActiveProfileName(name: string | null): void {
   if (!isBrowser()) return;
   try {
     if (name && normalizeName(name)) {
-      window.sessionStorage.setItem(ACTIVE_PROFILE_KEY, normalizeName(name));
+      const clean = normalizeName(name);
+      window.localStorage.setItem(ACTIVE_PROFILE_KEY, clean);
+      window.sessionStorage.setItem(ACTIVE_PROFILE_KEY, clean);
     } else {
+      window.localStorage.removeItem(ACTIVE_PROFILE_KEY);
       window.sessionStorage.removeItem(ACTIVE_PROFILE_KEY);
     }
   } catch {
@@ -462,7 +708,10 @@ export function setActiveProfileName(name: string | null): void {
 export function getActiveProfileName(): string | null {
   if (!isBrowser()) return null;
   try {
-    return window.sessionStorage.getItem(ACTIVE_PROFILE_KEY);
+    return (
+      window.localStorage.getItem(ACTIVE_PROFILE_KEY) ||
+      window.sessionStorage.getItem(ACTIVE_PROFILE_KEY)
+    );
   } catch {
     return null;
   }
@@ -472,8 +721,11 @@ export function setActiveHemingId(id: string | null): void {
   if (!isBrowser()) return;
   try {
     if (id && id.trim()) {
-      window.sessionStorage.setItem(ACTIVE_HEMING_KEY, id.trim());
+      const clean = id.trim();
+      window.localStorage.setItem(ACTIVE_HEMING_KEY, clean);
+      window.sessionStorage.setItem(ACTIVE_HEMING_KEY, clean);
     } else {
+      window.localStorage.removeItem(ACTIVE_HEMING_KEY);
       window.sessionStorage.removeItem(ACTIVE_HEMING_KEY);
     }
   } catch {
@@ -484,7 +736,10 @@ export function setActiveHemingId(id: string | null): void {
 export function getActiveHemingId(): string | null {
   if (!isBrowser()) return null;
   try {
-    return window.sessionStorage.getItem(ACTIVE_HEMING_KEY);
+    return (
+      window.localStorage.getItem(ACTIVE_HEMING_KEY) ||
+      window.sessionStorage.getItem(ACTIVE_HEMING_KEY)
+    );
   } catch {
     return null;
   }

@@ -549,8 +549,28 @@ export default function InsightPanel({
     sendMessage(input);
   };
 
+  const visibleMessageCount = messages.filter(m => !m.hidden).length;
+
   return (
     <div className="flex flex-col h-full rounded-xl overflow-hidden card-glass">
+      {/* ── 倪師聊天看命標題與本機保存狀態 ── */}
+      <div
+        className="flex-shrink-0 px-3 py-2 flex items-center justify-between gap-2"
+        style={{ borderBottom: '1px solid var(--t-border)' }}
+      >
+        <span className="text-[11px] font-semibold tracking-wide" style={{ color: 'var(--t-gold)' }}>
+          {lang === 'th' ? '✦ AI คุยดูดวง (ตำรับอาจารย์หนี)' : '✦ 倪師辨證聊天看命'}
+        </span>
+        <span className="text-[10px]" style={{ color: 'var(--t-faint)' }}>
+          {profileName
+            ? lang === 'th'
+              ? `${profileName} · บันทึก ${visibleMessageCount} ข้อความ`
+              : `${profileName} · 本機已存 ${visibleMessageCount} 則`
+            : lang === 'th'
+              ? `ในเซสชัน ${visibleMessageCount} ข้อความ`
+              : `本輪 ${visibleMessageCount} 則對話`}
+        </span>
+      </div>
 
       {/* ── Topic buttons ── */}
       <div className="flex-shrink-0 px-2 pt-2.5 pb-2" style={{ borderBottom: '1px solid var(--t-border)' }}>

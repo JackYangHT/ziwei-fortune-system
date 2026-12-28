@@ -16,7 +16,9 @@ import type { BirthInfo, ZiweiChart, Palace } from '@/lib/ziwei/types';
 import {
   generateProfileId,
   getActiveProfileName,
+  getAllProfiles,
   loadProfile,
+  PROFILES_CHANGED_EVENT,
   saveProfile,
   setActiveProfileName,
   type Profile,
@@ -37,6 +39,7 @@ export default function ChartPage() {
   const isTh = lang === 'th';
   const [chart, setChart] = useState<ZiweiChart | null>(null);
   const [activeProfile, setActiveProfile] = useState<Profile | null>(null);
+  const [savedProfiles, setSavedProfiles] = useState<Profile[]>([]);
   const [duplicatePrompt, setDuplicatePrompt] = useState<DuplicatePromptState | null>(null);
   const [savedForm, setSavedForm] = useState<BirthFormState | undefined>(undefined);
   const [showRechartForm, setShowRechartForm] = useState(false);
@@ -135,20 +138,30 @@ export default function ChartPage() {
     [createAndOpenChart, savedForm],
   );
 
-  /** 当从首页「我的命盘库」跳转携带 ?profile=... 时自动加载该档案 */
+  /** 當從首頁「我的命盤庫」或本機記憶恢復時自動加載檔案，並同步本機所有已救援檔案列表 */
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    let cancelled = false;
+    const syncProfiles = () => {
+      getAllProfiles().then(list => {
+        if (!cancelled) setSavedProfiles(list);
+      });
+    };
+    syncProfiles();
+    window.addEventListener(PROFILES_CHANGED_EVENT, syncProfiles);
+
     const params = new URLSearchParams(window.location.search);
     const targetName = params.get('profile') || getActiveProfileName();
-    if (!targetName) return;
-    let cancelled = false;
-    loadProfile(targetName).then(found => {
-      if (!cancelled && found) {
-        applyLoadedProfile(found);
-      }
-    });
+    if (targetName) {
+      loadProfile(targetName).then(found => {
+        if (!cancelled && found) {
+          applyLoadedProfile(found);
+        }
+      });
+    }
     return () => {
       cancelled = true;
+      window.removeEventListener(PROFILES_CHANGED_EVENT, syncProfiles);
     };
   }, [applyLoadedProfile]);
 
@@ -287,11 +300,70 @@ export default function ChartPage() {
             <ApiKeyModal />
           </div>
         </div>
-        <p style={{ color: 'var(--tx-3, #888)', marginBottom: 24, fontSize: 13, lineHeight: 1.7 }}>
+        <p style={{ color: 'var(--tx-3, #888)', marginBottom: 20, fontSize: 13, lineHeight: 1.7 }}>
           {isTh
             ? 'กรอกวันเดือนปีและเวลาเกิดเพื่อคำนวณผังดวงภาษาจีนแท้ครบทั้ง 8 โมดูล (紫微斗數・八字・三飛四化・五行納音・九宮飛星) และให้ AI อธิบายเป็นภาษาไทยที่เข้าใจง่าย ข้อมูลจะบันทึกอย่างเป็นส่วนตัวบนเบราว์เซอร์ของคุณเท่านั้น'
-            : '輸入出生年月日時，即時生成八大模組因果命盤（紫微三方四正、四柱八字藏干、三飛四化、五行納音與九宮飛星）。填寫姓名後，命盤與 AI 問診紀錄將自動私密保存在本機瀏覽器中。'}
+            : '輸入出生年月日時，即時生成八大模組因果命盤（紫微三方四正、四柱八字藏干、三飛四化、五行納音與九宮飛星），並保留「倪師 AI 聊天看命」與新增「因果十段」等推演方式。填寫姓名後，命盤與聊天紀錄將自動私密保存在本機瀏覽器中。'}
         </p>
+
+        {savedProfiles.length > 0 && (
+          <div
+            className="mb-5 rounded-2xl p-4 space-y-2.5"
+            style={{
+              background: 'rgba(212,168,67,0.07)',
+              border: '1px solid rgba(212,168,67,0.32)',
+            }}
+          >
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="text-xs font-semibold" style={{ color: 'var(--ac, #d4a843)' }}>
+                {isTh
+                  ? `✦ กู้คืนผังดวงและประวัติแชตในเครื่องของคุณ (${savedProfiles.length} รายการ)`
+                  : `✦ 已為您保留／救回本機記憶體內的命盤與聊天紀錄（共 ${savedProfiles.length} 筆）`}
+              </div>
+              <span className="text-[11px]" style={{ color: 'var(--tx-3)' }}>
+                {isTh ? 'คลิกเพื่อเปิดดูและคุยต่อได้ทันที' : '點擊即可恢復命盤與歷史對話'}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {savedProfiles.slice(0, 6).map(prof => {
+                const msgCount = prof.messages.filter(m => !m.hidden).length;
+                return (
+                  <button
+                    key={prof.id}
+                    type="button"
+                    onClick={() => applyLoadedProfile(prof)}
+                    className="text-left rounded-xl px-3 py-2.5 cursor-pointer transition-all hover:opacity-90"
+                    style={{
+                      background: 'var(--bg-1, rgba(12,18,32,0.7))',
+                      border: '1px solid rgba(212,168,67,0.28)',
+                    }}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold truncate" style={{ color: 'var(--tx-0)' }}>
+                        {prof.name}
+                      </span>
+                      <span
+                        className="text-[10px] px-2 py-0.5 rounded-full flex-shrink-0"
+                        style={{
+                          background: 'rgba(212,168,67,0.14)',
+                          color: 'var(--ac, #d4a843)',
+                        }}
+                      >
+                        {isTh ? `${msgCount} ข้อความ` : `${msgCount} 則聊天紀錄`}
+                      </span>
+                    </div>
+                    <div className="text-[11px] mt-1" style={{ color: 'var(--tx-3)' }}>
+                      {prof.birthInfo.year}-{String(prof.birthInfo.month).padStart(2, '0')}-
+                      {String(prof.birthInfo.day).padStart(2, '0')} ·{' '}
+                      {prof.birthInfo.gender === 'male' ? (isTh ? 'ชาย' : '男') : isTh ? 'หญิง' : '女'}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         <BirthForm
           initialData={savedForm}
           onFormSave={setSavedForm}
@@ -467,7 +539,7 @@ export default function ChartPage() {
                 color: rightMode === 'ai' ? 'var(--ac)' : 'var(--tx-2)',
               }}
             >
-              {isTh ? 'AI วิเคราะห์ดวง' : 'AI 辨證問診'}
+              {isTh ? 'AI คุยดูดวง (อาจารย์หนี)' : '倪師 AI 聊天看命'}
             </button>
             <button
               type="button"
@@ -483,7 +555,7 @@ export default function ChartPage() {
                 color: rightMode === 'sidePanel' ? 'var(--ac)' : 'var(--tx-2)',
               }}
             >
-              {isTh ? 'ปาจื้อ・พลัง・กติกา' : '八字／磁場／規則'}
+              {isTh ? 'ปาจื้อ・พลัง・กติกา・10 ขั้น' : '八字・磁場・規則・因果十段'}
             </button>
             <button
               type="button"
