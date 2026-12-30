@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import BirthForm, { type BirthFormState } from '@/components/BirthForm';
 import ChartBoard from '@/components/ChartBoard';
@@ -39,6 +39,8 @@ export default function ChartPage() {
   const isTh = lang === 'th';
   const [chart, setChart] = useState<ZiweiChart | null>(null);
   const [activeProfile, setActiveProfile] = useState<Profile | null>(null);
+  const activeProfileRef = useRef<Profile | null>(null);
+  activeProfileRef.current = activeProfile;
   const [savedProfiles, setSavedProfiles] = useState<Profile[]>([]);
   const [duplicatePrompt, setDuplicatePrompt] = useState<DuplicatePromptState | null>(null);
   const [savedForm, setSavedForm] = useState<BirthFormState | undefined>(undefined);
@@ -168,17 +170,17 @@ export default function ChartPage() {
   /** 每次 AI 回复完成后自动持久化对话记录到当前档案 */
   const handleMessagesChange = useCallback(
     (nextMessages: ProfileMessage[]) => {
-      setActiveProfile(prev => {
-        if (!prev) return prev;
-        const updated: Profile = {
-          ...prev,
-          messages: nextMessages,
-          updatedAt: Date.now(),
-        };
-        saveProfile(updated).catch(() => {
-          // 忽略偶发存储异常，避免打断对话
-        });
-        return updated;
+      const current = activeProfileRef.current;
+      if (!current) return;
+      const updated: Profile = {
+        ...current,
+        messages: nextMessages,
+        updatedAt: Date.now(),
+      };
+      activeProfileRef.current = updated;
+      setActiveProfile(updated);
+      saveProfile(updated).catch(() => {
+        // 忽略偶发存储异常，避免打断对话
       });
     },
     [],
